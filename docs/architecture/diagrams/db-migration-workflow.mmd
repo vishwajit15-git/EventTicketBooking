@@ -1,0 +1,8 @@
+flowchart TD
+    Edit["1. Update backend/prisma/schema.prisma"] --> CreateMig["2. Run npm run db:migrate -- --name <desc>"]
+    CreateMig --> Customize{"Need CHECK constraints or functional indexes?"}
+    Customize -- "Yes" --> EditSQL["3. Add SQL to migration.sql (--create-only first)"]
+    Customize -- "No" --> ApplyDev["4. Apply migration to Dev DB & regenerate Prisma Client"]
+    EditSQL --> ApplyDev
+    ApplyDev --> Commit["5. Commit schema.prisma + prisma/migrations/*"]
+    Commit --> Deploy["6. CI / Prod / Test runs prisma migrate deploy"]

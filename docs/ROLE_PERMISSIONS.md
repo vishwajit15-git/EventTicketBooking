@@ -69,4 +69,4 @@
    - `401 Unauthorized`: Missing, malformed, or expired authentication token.
    - `403 Forbidden`: Valid token, but insufficient role or non-owner of the target resource.
 
-See [actor-use-cases.mmd](file:///d:/Projects/EventTicketBooking/docs/diagrams/actor-use-cases.mmd).
+[actor-use-cases.mmd](diagrams/actor-use-cases.mmd)

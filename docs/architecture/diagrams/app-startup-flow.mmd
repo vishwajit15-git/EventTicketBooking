@@ -1,0 +1,10 @@
+flowchart TD
+    Start(["Start Backend (npm run dev:backend)"]) --> LoadEnv["Load .env via dotenv"]
+    LoadEnv --> ValidateEnv{"Zod parseEnv() valid?"}
+    ValidateEnv -- "No" --> FailEnv["Throw Config Error & Exit(1)"]
+    ValidateEnv -- "Yes" --> InitDB["Initialize PrismaClient"]
+    InitDB --> CheckDB{"SELECT 1 succeeds?"}
+    CheckDB -- "No" --> FailDB["Log DB Connection Failure & Exit(1)"]
+    CheckDB -- "Yes" --> BuildApp["Create Express App (Helmet, CORS, JSON, Health, ErrorHandler)"]
+    BuildApp --> Listen["Listen on PORT (Default 3000)"]
+    Listen --> Ready(["Ready for Requests (/api/v1/health)"])

@@ -1,7 +1,10 @@
 # User Journeys
 
 > **Phase:** Phase 0 — Product Discovery & Requirements Engineering  
-> **Visual Flows:** See [user-journey.mmd](file:///d:/Projects/EventTicketBooking/docs/diagrams/user-journey.mmd), [booking-workflow.mmd](file:///d:/Projects/EventTicketBooking/docs/diagrams/booking-workflow.mmd), [cancellation-workflow.mmd](file:///d:/Projects/EventTicketBooking/docs/diagrams/cancellation-workflow.mmd), and [admin-event-workflow.mmd](file:///d:/Projects/EventTicketBooking/docs/diagrams/admin-event-workflow.mmd).
+> **Visual Flows:** [user-journey.mmd](diagrams/user-journey.mmd)
+[booking-workflow.mmd](diagrams/booking-workflow.mmd)
+[cancellation-workflow.mmd](diagrams/cancellation-workflow.mmd)
+[admin-event-workflow.mmd](diagrams/admin-event-workflow.mmd)
 
 ---
 

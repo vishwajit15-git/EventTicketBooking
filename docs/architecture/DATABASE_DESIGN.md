@@ -2,7 +2,7 @@
 
 > **Phase:** Phase 2 — Database Design  
 > **Engine:** PostgreSQL (via Prisma ORM, per `ADR-002`)  
-> **ER Diagram:** [database-erd.mmd](file:///d:/Projects/EventTicketBooking/docs/architecture/diagrams/database-erd.mmd)
+> **ER Diagram:**[database-erd.mmd](diagrams/database-erd.mmd)
 
 ---
 

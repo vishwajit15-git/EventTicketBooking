@@ -11,8 +11,7 @@ The **Event Ticket Booking System** is a full-stack web application enabling use
 
 The system is designed with a focus on **correctness under concurrency, strict backend-enforced security, clean separation of concerns, and test-driven development (TDD)**.
 
-See [system-context.mmd](file:///d:/Projects/EventTicketBooking/docs/diagrams/system-context.mmd) for the high-level system context.
-
+[system-context.mmd](diagrams/system-context.mmd)
 ---
 
 ## 2. Scope
@@ -40,7 +39,7 @@ See [system-context.mmd](file:///d:/Projects/EventTicketBooking/docs/diagrams/sy
 - **Registered User (`USER`):** Authenticated customer. Inherits Guest discovery capabilities plus booking tickets, viewing "My Bookings", and cancelling own eligible bookings.
 - **Administrator (`ADMIN`):** Authenticated privileged operator. Inherits discovery capabilities and manages events (create, update, delete, add seats).
 
-For the full permission matrix and backend authorization rules, see [ROLE_PERMISSIONS.md](file:///d:/Projects/EventTicketBooking/docs/ROLE_PERMISSIONS.md).
+For the full permission matrix and backend authorization rules, see [ROLE_PERMISSIONS.md](ROLE_PERMISSIONS.md)
 
 ---
 

@@ -1,0 +1,15 @@
+flowchart LR
+    Dev["Developer Machine"]
+
+    subgraph Workspace["npm Workspaces Monorepo"]
+        Root["Root (ESLint, Prettier, TS Base, Scripts)"]
+        BE["backend/ (Express, TypeScript, Prisma, Vitest)"]
+        FE["frontend/ (React, Vite, Tailwind, Vitest)"]
+    end
+
+    PG[("Local PostgreSQL (Dev & Test DBs)")]
+
+    Root --> BE
+    Root --> FE
+    FE <-->|"Vite Proxy / CORS (:5173 -> :3000)"| BE
+    BE <-->|"Prisma Client & Migrate"| PG

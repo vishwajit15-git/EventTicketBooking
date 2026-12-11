@@ -2,8 +2,9 @@
 
 > **Phase:** Phase 1 — System Design & Architecture  
 > **Source of Truth:** Approved Phase 0 Requirements & Baseline Decisions (`Q1`–`Q8`)  
-> **Diagrams:** [system-architecture.mmd](file:///d:/Projects/EventTicketBooking/docs/architecture/diagrams/system-architecture.mmd), [backend-layers.mmd](file:///d:/Projects/EventTicketBooking/docs/architecture/diagrams/backend-layers.mmd), [deployment-overview.mmd](file:///d:/Projects/EventTicketBooking/docs/architecture/diagrams/deployment-overview.mmd)
-
+> **Diagrams:**[system-architecture.mmd](diagrams/system-architecture.mmd)
+[backend-layers.mmd](diagrams/backend-layers.mmd)
+[deployment-overview.mmd](diagrams/deployment-overview.mmd)
 ---
 
 ## 1. Phase 0 to Phase 1 Handoff Summary
@@ -29,7 +30,7 @@ All Phase 0 carry-over questions (`OQ-01`, `OQ-02`, `OQ-03`) and Phase 1 archite
 
 The backend is organized into **4 domain modules** (`auth`, `users`, `events`, `bookings`) plus shared cross-cutting infrastructure (`errors`, `middleware`, `clock`, `db`, `logger`).
 
-Each module follows 4 pragmatic layers (see [backend-layers.mmd](file:///d:/Projects/EventTicketBooking/docs/architecture/diagrams/backend-layers.mmd)):
+Each module follows 4 pragmatic layers (see [backend-layers.mmd](diagrams/backend-layers.mmd)):
 
 1. **Presentation / API Layer (`*.routes.ts`, `*.controller.ts`, `*.schema.ts`):**
    - Owns HTTP routing, Zod request validation, extracting `currentUser` from auth middleware, and mapping application outputs to HTTP status codes/JSON.
@@ -68,8 +69,8 @@ Each module follows 4 pragmatic layers (see [backend-layers.mmd](file:///d:/Proj
 
 ## 5. Architecture Decision Records Index
 
-- [ADR-001: Architectural Style](file:///d:/Projects/EventTicketBooking/docs/architecture/ADRs/ADR-001-architectural-style.md) — **Accepted**
-- [ADR-002: Technology Stack Selection](file:///d:/Projects/EventTicketBooking/docs/architecture/ADRs/ADR-002-technology-stack.md) — **Accepted**
-- [ADR-003: REST API Design Conventions](file:///d:/Projects/EventTicketBooking/docs/architecture/ADRs/ADR-003-api-design-conventions.md) — **Accepted**
-- [ADR-004: Authentication & Authorization Approach](file:///d:/Projects/EventTicketBooking/docs/architecture/ADRs/ADR-004-authentication-approach.md) — **Accepted**
-- [ADR-005: Booking & Cancellation Concurrency Strategy](file:///d:/Projects/EventTicketBooking/docs/architecture/ADRs/ADR-005-booking-concurrency.md) — **Accepted**
+-[ADR-001: Architectural Style](ADRs/ADR-001-architectural-style.md)**Accepted**
+- [ADR-002: Technology Stack Selection](ADRs/ADR-002-technology-stack.md) — **Accepted**
+- [ADR-003: REST API Design Conventions](ADRs/ADR-003-api-design-conventions.md) — **Accepted**
+- [ADR-004: Authentication & Authorization Approach](ADRs/ADR-004-authentication-approach.md)**Accepted**
+- [ADR-005: Booking & Cancellation Concurrency Strategy](ADRs/ADR-005-booking-concurrency.md) — **Accepted**

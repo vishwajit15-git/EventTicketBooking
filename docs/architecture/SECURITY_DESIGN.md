@@ -1,7 +1,7 @@
 # Security Architecture Specification
 
 > **Phase:** Phase 1 — System Design & Architecture  
-> **Diagram:** [auth-sequence.mmd](file:///d:/Projects/EventTicketBooking/docs/architecture/diagrams/auth-sequence.mmd)
+> **Diagram:**[auth-sequence.mmd](diagrams/auth-sequence.mmd)
 
 ---
 

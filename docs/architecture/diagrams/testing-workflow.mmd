@@ -1,0 +1,7 @@
+flowchart TD
+    Red(["1. RED: Write failing Vitest test (from AC-* or EC-*)"]) --> RunFail["Run npm test (Confirm failure)"]
+    RunFail --> Green["2. GREEN: Write minimum code to pass"]
+    Green --> RunPass["Run npm test (Confirm pass)"]
+    RunPass --> Refactor["3. REFACTOR: Clean code, remove duplication"]
+    Refactor --> Verify["4. Re-run npm test, npm run lint, npm run typecheck"]
+    Verify --> Next(["Next Requirement or Commit"])

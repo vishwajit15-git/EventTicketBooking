@@ -1,8 +1,9 @@
 # System Design Specification
 
 > **Phase:** Phase 1 — System Design & Architecture  
-> **Diagrams:** [component-diagram.mmd](file:///d:/Projects/EventTicketBooking/docs/architecture/diagrams/component-diagram.mmd), [booking-sequence.mmd](file:///d:/Projects/EventTicketBooking/docs/architecture/diagrams/booking-sequence.mmd), [cancellation-sequence.mmd](file:///d:/Projects/EventTicketBooking/docs/architecture/diagrams/cancellation-sequence.mmd)
-
+> **Diagrams:** [component-diagram.mmd](diagrams/component-diagram.mmd)
+[booking-sequence.mmd](diagrams/booking-sequence.mmd)
+[cancellation-sequence.mmd](diagrams/cancellation-sequence.mmd)
 ---
 
 ## 1. System Boundaries & Components
@@ -22,7 +23,7 @@
 
 ## 2. Example End-to-End Request Flow: Booking a Ticket
 
-See [booking-sequence.mmd](file:///d:/Projects/EventTicketBooking/docs/architecture/diagrams/booking-sequence.mmd).
+See [booking-sequence.mmd](diagrams/booking-sequence.mmd).
 
 1. **React UI:** User enters `quantity = 2` on Event Details and clicks **Book Tickets**. The UI disables the button (`FR-UI-002`) and sends `POST /api/v1/bookings` with `Authorization: Bearer <jwt>` and `{ eventId, quantity: 2 }`.
 2. **Auth Middleware:** Verifies JWT signature and expiry; attaches `req.user = { id, role }`. Rejects with `401` if missing/invalid.
@@ -54,7 +55,7 @@ If two users simultaneously request `4` tickets when `5` seats remain:
 - **Safety Net:** A database `CHECK (available_seats >= 0)` constraint guarantees negative seats are physically impossible even if a future code path has a bug.
 
 ### Cancellation Idempotency Under Concurrency
-See [cancellation-sequence.mmd](file:///d:/Projects/EventTicketBooking/docs/architecture/diagrams/cancellation-sequence.mmd).
+See [cancellation-sequence.mmd](diagrams/cancellation-sequence.mmd).
 - `cancelBooking` locks the target `Booking` row (`FOR UPDATE`), verifies `booking.userId === currentUser.id` (`403`), checks `booking.status === 'CONFIRMED'` (`409` if already `CANCELLED`), checks `event.dateTime > clock.now()` (`409` if started), transitions `status` to `CANCELLED`, and increments `event.availableSeats` by `booking.quantity`.
 - If two cancel requests arrive simultaneously, only the first sees `CONFIRMED`; the second sees `CANCELLED` and fails with `409` without restoring seats again.
 
