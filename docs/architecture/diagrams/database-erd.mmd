@@ -1,0 +1,41 @@
+erDiagram
+    USERS ||--o{ BOOKINGS : "places"
+    EVENTS ||--o{ BOOKINGS : "receives"
+
+    USERS {
+        uuid id PK
+        varchar name "NOT NULL"
+        varchar email UK "NOT NULL, unique via LOWER(BTRIM(email))"
+        text password_hash "NOT NULL"
+        user_role role "NOT NULL, DEFAULT USER"
+        timestamptz created_at "NOT NULL, DEFAULT now(), UTC"
+        timestamptz updated_at "NOT NULL, DEFAULT now(), UTC"
+    }
+
+    EVENTS {
+        uuid id PK
+        varchar event_code UK "NOT NULL, unique via UPPER(BTRIM(event_code))"
+        varchar name "NOT NULL"
+        text description "NULL"
+        varchar venue "NOT NULL"
+        varchar category "NOT NULL"
+        timestamptz date_time "NOT NULL, UTC"
+        numeric ticket_price "NOT NULL, NUMERIC(10,2) >= 0"
+        int total_capacity "NOT NULL, >= 0"
+        int available_seats "NOT NULL, 0..total_capacity"
+        timestamptz created_at "NOT NULL, DEFAULT now(), UTC"
+        timestamptz updated_at "NOT NULL, DEFAULT now(), UTC"
+    }
+
+    BOOKINGS {
+        uuid id PK
+        uuid user_id FK "NOT NULL -> users.id (RESTRICT)"
+        uuid event_id FK "NOT NULL -> events.id (RESTRICT)"
+        int quantity "NOT NULL, >= 1"
+        numeric ticket_price_at_booking "NOT NULL, NUMERIC(10,2) >= 0"
+        numeric total_price "NOT NULL, NUMERIC(10,2) >= 0"
+        booking_status status "NOT NULL, DEFAULT CONFIRMED"
+        timestamptz booked_at "NOT NULL, DEFAULT now(), UTC"
+        timestamptz cancelled_at "NULL, UTC"
+        timestamptz updated_at "NOT NULL, DEFAULT now(), UTC"
+    }
