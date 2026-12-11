@@ -1,0 +1,17 @@
+flowchart LR
+    Guest["Guest Visitor"]
+    User["Registered User"]
+    Admin["Administrator"]
+
+    subgraph System["Event Ticket Booking System"]
+        WebUI["React Web Application (HTML5 / CSS3 / Tailwind CSS)"]
+        API["Backend REST API & Auth / Business Logic"]
+        Store[("Persistent Data Store")]
+    end
+
+    Guest -->|"Browse & search upcoming events, register, log in"| WebUI
+    User -->|"Discover events, book tickets, view & cancel own bookings"| WebUI
+    Admin -->|"Create, update, delete events & add seats"| WebUI
+
+    WebUI <-->|"HTTPS / JSON + Bearer Token"| API
+    API <-->|"Transactional reads & atomic seat updates"| Store

@@ -1,0 +1,16 @@
+flowchart TD
+    Start(["User clicks Book Tickets"]) --> Auth{"Valid auth token?"}
+    Auth -- "No" --> Err401["Return 401 Unauthorized / Redirect to Login"]
+    Auth -- "Yes" --> ValidateQty{"Quantity is whole number >= 1?"}
+    ValidateQty -- "No" --> Err400Qty["Return 400 Validation Error (DB unchanged)"]
+    ValidateQty -- "Yes" --> FetchEvt{"Event exists?"}
+    FetchEvt -- "No" --> Err404["Return 404 Event Not Found (DB unchanged)"]
+    FetchEvt -- "Yes" --> CheckTime{"Event start time > current time?"}
+    CheckTime -- "No" --> ErrPast["Return 400/409 Event Already Started (DB unchanged)"]
+    CheckTime -- "Yes" --> AtomicTx["Begin Atomic Transaction"]
+    AtomicTx --> CheckSeats{"available_seats >= quantity?"}
+    CheckSeats -- "No" --> Rollback["Rollback & Return 409 Insufficient Seats (DB unchanged)"]
+    CheckSeats -- "Yes" --> Decrement["Decrement available_seats by quantity"]
+    Decrement --> CreateBooking["Create Booking (price snapshot, total, CONFIRMED, timestamp)"]
+    CreateBooking --> Commit["Commit Transaction"]
+    Commit --> Success["Return 201 Created + Booking Confirmation"]

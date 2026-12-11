@@ -1,0 +1,33 @@
+flowchart TD
+    Start(["Visitor opens application"]) --> Browse["Browse Upcoming Events Dashboard"]
+    Browse --> Search["Search & Filter Events (Name, Venue, Category, Date, Price)"]
+    Search --> Details["Open Event Details"]
+
+    Details --> AuthCheck{"Is user authenticated?"}
+    AuthCheck -- "No" --> AuthChoice{"Has an account?"}
+    AuthChoice -- "No" --> Register["Register Account"]
+    Register --> Login["Log In"]
+    AuthChoice -- "Yes" --> Login
+    Login --> RoleCheck{"Role?"}
+
+    AuthCheck -- "Yes" --> RoleCheck
+
+    RoleCheck -- "Registered User" --> UserAction{"Choose Action"}
+    UserAction -- "Book Event" --> BookFlow["Select Quantity & Submit Booking"]
+    BookFlow --> Confirm["View Booking Confirmation"]
+    Confirm --> MyBookings["Visit My Bookings"]
+    UserAction -- "Manage Bookings" --> MyBookings
+    MyBookings --> CancelCheck{"Cancel eligible booking?"}
+    CancelCheck -- "Yes" --> CancelFlow["Cancel Booking & Restore Seats"]
+    CancelFlow --> MyBookings
+    CancelCheck -- "No" --> Done(["Continue browsing or Log Out"])
+
+    RoleCheck -- "Administrator" --> AdminAction{"Admin Dashboard"}
+    AdminAction -- "Create" --> CreateEvt["Create New Event"]
+    AdminAction -- "Update" --> UpdateEvt["Update Event Metadata"]
+    AdminAction -- "Add Seats" --> AddSeats["Add Additional Seats"]
+    AdminAction -- "Delete" --> DeleteEvt["Delete Event (if 0 active bookings)"]
+    CreateEvt --> AdminAction
+    UpdateEvt --> AdminAction
+    AddSeats --> AdminAction
+    DeleteEvt --> AdminAction

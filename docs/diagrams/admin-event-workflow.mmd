@@ -1,0 +1,27 @@
+flowchart TD
+    Start(["Admin opens Event Management"]) --> Auth{"Authenticated with ADMIN role?"}
+    Auth -- "No (Guest)" --> Err401["Return 401 Unauthorized"]
+    Auth -- "No (Normal User)" --> Err403["Return 403 Forbidden"]
+    Auth -- "Yes" --> Action{"Select Admin Action"}
+
+    Action -- "Create Event" --> ValCreate{"Valid fields, future date, seats >= 0, price >= 0?"}
+    ValCreate -- "No" --> Err400C["Return 400 Validation Error"]
+    ValCreate -- "Yes" --> CodeUniqueC{"eventCode unique?"}
+    CodeUniqueC -- "No" --> Err409C["Return 409 Duplicate Event Code"]
+    CodeUniqueC -- "Yes" --> SaveCreate["Persist New Event (201 Created)"]
+
+    Action -- "Update Event" --> ValUpdate{"Event exists, valid metadata, future date?"}
+    ValUpdate -- "No" --> ErrUpdate["Return 400/404 Error"]
+    ValUpdate -- "Yes" --> CodeUniqueU{"eventCode unique across other events?"}
+    CodeUniqueU -- "No" --> Err409U["Return 409 Duplicate Event Code"]
+    CodeUniqueU -- "Yes" --> SaveUpdate["Update Metadata Only (200 OK)"]
+
+    Action -- "Add Seats" --> ValSeats{"Event exists and seatsToAdd >= 1 whole number?"}
+    ValSeats -- "No" --> ErrSeats["Return 400/404 Error"]
+    ValSeats -- "Yes" --> IncSeats["Atomically Increment available_seats (200 OK)"]
+
+    Action -- "Delete Event" --> ExistsDel{"Event exists?"}
+    ExistsDel -- "No" --> Err404D["Return 404 Not Found"]
+    ExistsDel -- "Yes" --> ActiveCheck{"Active (CONFIRMED) bookings == 0?"}
+    ActiveCheck -- "No" --> Err409D["Return 409 Cannot Delete Event With Active Bookings"]
+    ActiveCheck -- "Yes" --> DoDelete["Delete Event (200/204)"]

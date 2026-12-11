@@ -1,0 +1,16 @@
+flowchart TD
+    Start(["User clicks Cancel Booking"]) --> Auth{"Valid auth token?"}
+    Auth -- "No" --> Err401["Return 401 Unauthorized"]
+    Auth -- "Yes" --> FetchBk{"Booking exists?"}
+    FetchBk -- "No" --> Err404["Return 404 Booking Not Found"]
+    FetchBk -- "Yes" --> OwnerCheck{"booking.userId == currentUser.id?"}
+    OwnerCheck -- "No" --> Err403["Return 403 Forbidden (DB unchanged)"]
+    OwnerCheck -- "Yes" --> AtomicTx["Begin Atomic Transaction"]
+    AtomicTx --> StatusCheck{"Booking status is CONFIRMED?"}
+    StatusCheck -- "No (Already Cancelled)" --> RollbackStatus["Rollback & Return 409 Already Cancelled (DB unchanged)"]
+    StatusCheck -- "Yes" --> TimeCheck{"Event start time > current time?"}
+    TimeCheck -- "No" --> RollbackPast["Rollback & Return 409 Event Already Started (DB unchanged)"]
+    TimeCheck -- "Yes" --> UpdateStatus["Update booking status to CANCELLED"]
+    UpdateStatus --> RestoreSeats["Increment event available_seats by booking.quantity"]
+    RestoreSeats --> Commit["Commit Transaction"]
+    Commit --> Success["Return 200 OK + Updated Booking"]

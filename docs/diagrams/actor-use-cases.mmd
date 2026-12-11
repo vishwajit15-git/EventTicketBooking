@@ -1,0 +1,51 @@
+flowchart LR
+    Guest["Guest"]
+    User["Registered User"]
+    Admin["Administrator"]
+
+    subgraph Public["Public Capabilities"]
+        UC1["View Upcoming Events"]
+        UC2["Search & Filter Events"]
+        UC3["View Event Details"]
+        UC4["Register Account"]
+        UC5["Log In"]
+    end
+
+    subgraph UserCaps["Authenticated User Capabilities"]
+        UC6["Book Tickets"]
+        UC7["View Booking Confirmation"]
+        UC8["View My Bookings"]
+        UC9["Cancel Eligible Booking"]
+        UC10["Log Out"]
+    end
+
+    subgraph AdminCaps["Administrator Capabilities"]
+        UC11["Create Event"]
+        UC12["Update Event Details"]
+        UC13["Delete Event (No Active Bookings)"]
+        UC14["Add Additional Seats"]
+    end
+
+    Guest --> UC1
+    Guest --> UC2
+    Guest --> UC3
+    Guest --> UC4
+    Guest --> UC5
+
+    User --> UC1
+    User --> UC2
+    User --> UC3
+    User --> UC6
+    User --> UC7
+    User --> UC8
+    User --> UC9
+    User --> UC10
+
+    Admin --> UC1
+    Admin --> UC2
+    Admin --> UC3
+    Admin --> UC10
+    Admin --> UC11
+    Admin --> UC12
+    Admin --> UC13
+    Admin --> UC14
