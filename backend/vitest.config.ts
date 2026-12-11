@@ -5,5 +5,8 @@ export default defineConfig({
     environment: 'node',
     include: ['tests/**/*.test.ts'],
     clearMocks: true,
+    // PostgreSQL integration suites share event_booking_test and truncate tables in beforeEach;
+    // disable file-level parallelism so suites never interfere with each other.
+    fileParallelism: false,
   },
 });

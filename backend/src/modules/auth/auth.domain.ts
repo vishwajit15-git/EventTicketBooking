@@ -1,4 +1,4 @@
-import type { UserRole } from '../../shared/security/token-service.js';
+import type { UserRole } from '../users/user.domain.js';
 
 export interface PublicUserDTO {
   id: string;
@@ -12,13 +12,6 @@ export interface UserProjectionSource {
   name: string;
   email: string;
   role: UserRole;
-}
-
-/**
- * Normalizes an email address to match PostgreSQL LOWER(BTRIM(email)) uniqueness.
- */
-export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
 }
 
 /**

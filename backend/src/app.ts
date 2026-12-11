@@ -1,15 +1,18 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
+import { createAuthRouter } from './modules/auth/auth.routes.js';
+import type { AuthService } from './modules/auth/auth.service.js';
 import { errorHandler } from './shared/errors/app-error.js';
 
 export interface AppDependencies {
   corsOrigins: string[];
   checkDbHealth: () => Promise<boolean>;
+  authService?: AuthService;
 }
 
 /**
- * Creates the Express application with security headers, CORS, and health check.
+ * Creates the Express application with security headers, CORS, routes, and error handler.
  */
 export function createApp(deps: AppDependencies): Express {
   const app = express();
@@ -34,6 +37,10 @@ export function createApp(deps: AppDependencies): Express {
       next(err);
     }
   });
+
+  if (deps.authService) {
+    app.use('/api/v1/auth', createAuthRouter(deps.authService));
+  }
 
   app.use(errorHandler);
 

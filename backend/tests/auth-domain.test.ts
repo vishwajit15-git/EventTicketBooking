@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeEmail, toPublicUser } from '../src/modules/auth/auth.domain.js';
+import { toPublicUser } from '../src/modules/auth/auth.domain.js';
+import { normalizeEmail } from '../src/modules/users/user.domain.js';
 
 describe('Auth domain helpers', () => {
   it('normalizes email by trimming whitespace and lowercasing', () => {

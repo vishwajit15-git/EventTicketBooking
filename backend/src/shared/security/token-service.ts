@@ -1,9 +1,8 @@
 import jwt, { type SignOptions } from 'jsonwebtoken';
 import { z } from 'zod';
 import type { JwtDuration } from '../../config/env.js';
+import type { UserRole } from '../../modules/users/user.domain.js';
 import { UnauthorizedError, ValidationError } from '../errors/app-error.js';
-
-export type UserRole = 'USER' | 'ADMIN';
 
 export interface AccessTokenClaims {
   sub: string;
