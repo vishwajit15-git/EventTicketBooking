@@ -1,0 +1,32 @@
+flowchart LR
+    subgraph Frontend["React SPA (Vite + Tailwind)"]
+        Pages["Pages & Protected Routes"]
+        AuthCtx["AuthContext (JWT & Role)"]
+        ApiClient["HTTP API Client"]
+    end
+
+    subgraph Backend["Express Modular Monolith"]
+        MW["Security & Auth Middleware (Helmet, CORS, RateLimit, JWT, RBAC)"]
+        AuthMod["Auth Module"]
+        UserMod["Users Module"]
+        EventMod["Events Module"]
+        BookMod["Bookings Module"]
+        ErrLog["Central Error Handler & Logger"]
+    end
+
+    DB[("PostgreSQL")]
+
+    Pages --> AuthCtx
+    Pages --> ApiClient
+    ApiClient -->|"REST JSON"| MW
+    MW --> AuthMod
+    MW --> EventMod
+    MW --> BookMod
+    AuthMod --> UserMod
+    BookMod --> EventMod
+    AuthMod --> ErrLog
+    EventMod --> ErrLog
+    BookMod --> ErrLog
+    UserMod --> DB
+    EventMod --> DB
+    BookMod --> DB

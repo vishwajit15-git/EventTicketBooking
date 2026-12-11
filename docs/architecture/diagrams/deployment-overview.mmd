@@ -1,0 +1,9 @@
+flowchart LR
+    Client["User Browser"]
+    FE["Static Frontend Host / Vite Dev Server (React + Tailwind SPA)"]
+    BE["Node.js / Express API Container or Process (Stateless)"]
+    PG[("Managed / Containerized PostgreSQL")]
+
+    Client -->|"HTTPS (Static Assets)"| FE
+    Client -->|"HTTPS REST API (/api/v1/*)"| BE
+    BE -->|"TCP / TLS (Prisma Connection Pool)"| PG

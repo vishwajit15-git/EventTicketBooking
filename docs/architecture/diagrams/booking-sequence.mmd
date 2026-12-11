@@ -1,0 +1,33 @@
+sequenceDiagram
+    actor User as Registered User
+    participant UI as React UI
+    participant API as Express Controller + Auth MW
+    participant App as Booking Service
+    participant DB as PostgreSQL (Prisma Tx)
+
+    User->>UI: Select quantity & click Book Tickets
+    UI->>UI: Disable button (in-flight guard)
+    UI->>API: POST /api/v1/bookings (Bearer JWT, eventId, quantity)
+    API->>API: Verify JWT & validate Zod schema (int >= 1)
+    API->>App: createBooking(userId, eventId, quantity)
+    App->>DB: BEGIN TRANSACTION
+    App->>DB: SELECT * FROM events WHERE id = eventId FOR UPDATE
+    alt Event not found
+        DB-->>App: null
+        App-->>API: Rollback -> NotFoundError (404)
+        API-->>UI: 404 Not Found
+    else Event already started (dateTime <= clock.now())
+        App-->>API: Rollback -> ConflictError (409)
+        API-->>UI: 409 Event Already Started
+    else Insufficient seats (availableSeats < quantity)
+        App-->>API: Rollback -> ConflictError (409)
+        API-->>UI: 409 Insufficient Seats
+    else Valid & seats available
+        App->>DB: UPDATE events SET available_seats = available_seats - quantity
+        App->>DB: INSERT INTO bookings (priceSnapshot, totalPrice, CONFIRMED)
+        App->>DB: COMMIT TRANSACTION
+        DB-->>App: Created Booking
+        App-->>API: Booking Confirmation DTO
+        API-->>UI: 201 Created
+        UI-->>User: Show Booking Confirmation
+    end

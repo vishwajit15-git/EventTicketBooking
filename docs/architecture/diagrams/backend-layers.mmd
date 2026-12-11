@@ -1,0 +1,12 @@
+flowchart TD
+    HTTP["1. Presentation / API Layer (Express Routes, Controllers, Zod Schemas, Auth Middleware)"]
+    App["2. Application / Use-Case Layer (Orchestration, Transaction Boundaries, Clock Injection)"]
+    Domain["3. Domain / Business Logic Layer (Validation Rules, Price Snapshot, Eligibility Checks, Domain Errors)"]
+    Infra["4. Infrastructure / Data-Access Layer (Prisma Client, Repositories, Argon2id, JWT Sign/Verify)"]
+
+    HTTP -->|"Calls with validated DTOs"| App
+    App -->|"Invokes pure rules"| Domain
+    App -->|"Persists / locks via"| Infra
+    Infra -.->|"Maps DB errors to Domain/App Errors"| App
+
+    Note["Dependency Rule: Domain has ZERO framework or DB imports. Presentation never skips Application to query DB directly."]

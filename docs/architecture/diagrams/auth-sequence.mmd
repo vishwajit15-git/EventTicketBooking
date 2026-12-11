@@ -1,0 +1,40 @@
+sequenceDiagram
+    actor Guest as Guest / User
+    participant UI as React UI
+    participant API as Auth Controller
+    participant Auth as Auth Service
+    participant DB as PostgreSQL
+
+    Note over Guest,DB: Registration Flow
+    Guest->>UI: Submit Register form
+    UI->>API: POST /api/v1/auth/register
+    API->>API: Validate Zod schema (ignore any role field)
+    API->>Auth: register(name, email, password)
+    Auth->>DB: Check email uniqueness (lowercased)
+    alt Email exists
+        DB-->>Auth: Existing user
+        Auth-->>API: ConflictError (409)
+        API-->>UI: 409 Conflict
+    else New email
+        Auth->>Auth: Hash password with Argon2id
+        Auth->>DB: INSERT user with role = USER
+        DB-->>Auth: Created user (no passwordHash)
+        Auth-->>API: UserDTO
+        API-->>UI: 201 Created
+    end
+
+    Note over Guest,DB: Login Flow
+    Guest->>UI: Submit Login form
+    UI->>API: POST /api/v1/auth/login
+    API->>Auth: login(email, password)
+    Auth->>DB: Find user by lowercased email
+    Auth->>Auth: Verify password against Argon2id hash
+    alt Invalid email or password
+        Auth-->>API: UnauthorizedError (401 Generic)
+        API-->>UI: 401 Invalid email or password
+    else Valid credentials
+        Auth->>Auth: Sign JWT (sub: userId, role, exp: 24h)
+        Auth-->>API: Token + UserDTO
+        API-->>UI: 200 OK
+        UI->>UI: Store token in AuthContext / localStorage
+    end

@@ -1,0 +1,17 @@
+flowchart TB
+    Browser["Web Browser (React + TypeScript + Tailwind CSS)"]
+
+    subgraph Backend["Modular Monolith REST API (Node.js + TypeScript + Express)"]
+        API["API / Presentation Layer (Routes, Zod Validation, Auth/RBAC Middleware)"]
+        Modules["Domain Modules: Auth | Users | Events | Bookings"]
+        Clock["Injectable Clock Provider"]
+        ORM["Prisma Data Access Layer"]
+    end
+
+    DB[("PostgreSQL Database")]
+
+    Browser <-->|"HTTPS / JSON + Bearer JWT"| API
+    API --> Modules
+    Modules --> Clock
+    Modules --> ORM
+    ORM <-->|"SQL / ACID Transactions"| DB

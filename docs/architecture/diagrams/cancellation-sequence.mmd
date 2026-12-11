@@ -1,0 +1,35 @@
+sequenceDiagram
+    actor User as Booking Owner
+    participant UI as React UI
+    participant API as Booking Controller + Auth MW
+    participant App as Booking Service
+    participant DB as PostgreSQL (Prisma Tx)
+
+    User->>UI: Click Cancel Booking on My Bookings
+    UI->>UI: Disable button (in-flight guard)
+    UI->>API: POST /api/v1/bookings/:id/cancel (Bearer JWT)
+    API->>API: Verify JWT -> currentUser.id
+    API->>App: cancelBooking(bookingId, currentUser.id)
+    App->>DB: BEGIN TRANSACTION
+    App->>DB: SELECT booking + event FOR UPDATE WHERE id = bookingId
+    alt Booking not found
+        App-->>API: Rollback -> NotFoundError (404)
+        API-->>UI: 404 Not Found
+    else booking.userId != currentUser.id
+        App-->>API: Rollback -> ForbiddenError (403)
+        API-->>UI: 403 Forbidden
+    else booking.status != CONFIRMED
+        App-->>API: Rollback -> ConflictError (409)
+        API-->>UI: 409 Already Cancelled
+    else event.dateTime <= clock.now()
+        App-->>API: Rollback -> ConflictError (409)
+        API-->>UI: 409 Event Already Started
+    else Eligible
+        App->>DB: UPDATE bookings SET status = CANCELLED
+        App->>DB: UPDATE events SET available_seats = available_seats + quantity
+        App->>DB: COMMIT TRANSACTION
+        DB-->>App: Updated Booking
+        App-->>API: BookingDTO
+        API-->>UI: 200 OK
+        UI-->>User: Show CANCELLED status & restored availability
+    end
