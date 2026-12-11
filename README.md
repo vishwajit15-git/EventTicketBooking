@@ -17,19 +17,15 @@ A full-stack Event Ticket Booking System built with **React, TypeScript, Tailwin
 
 ```text
 EventTicketBooking/
-├── backend/                 # Express + TypeScript + Prisma REST API
-│   ├── prisma/              # Prisma schema and database migrations
+├── backend/
+│   ├── prisma/
 │   ├── src/
-│   │   ├── config/          # Zod-validated environment configuration
-│   │   ├── shared/          # Cross-cutting DB client and error handling
-│   │   ├── app.ts           # Express app factory
-│   │   └── server.ts        # Application entrypoint
-│   └── tests/               # Vitest + Supertest tests
-|   └── .env.example
-├── frontend/                # React + TypeScript + Vite + Tailwind CSS SPA
-│   ├── src/                 # UI components and pages
-│   └── tests/               # Vitest + React Testing Library tests
-|   └── .env.example
+│   ├── tests/
+│   └── .env.example
+├── frontend/
+│   ├── src/
+│   ├── tests/
+│   └── .env.example
 ├── docs/                    # Phase 0–3 specifications, ADRs, and Mermaid diagrams
 ├── prompts/                 # Complete exported AI conversation histories
 ├── eslint.config.mjs        # Shared ESLint v9 flat config
