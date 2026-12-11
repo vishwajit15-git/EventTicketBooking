@@ -20,7 +20,7 @@
 | :--- | :--- | :---: | :--- | :--- |
 | `id` | `UUID` | No | `gen_random_uuid()` | Primary Key. |
 | `name` | `VARCHAR(120)` | No | — | Display name (non-empty after trim). |
-| `email` | `VARCHAR(255)` | No | — | App-normalized (`trim().toLowerCase()`); Unique via functional index `idx_users_email_unique` on `LOWER(BTRIM(email))`. |
+| `email` | `VARCHAR(255)` | No | — | App-normalized (`trim().toLowerCase()`); Unique via functional index `idx_users_email_normalized` on `LOWER(BTRIM(email))`; `CHECK (LENGTH(BTRIM(email)) > 0)`. |
 | `password_hash` | `TEXT` | No | — | Argon2id salted hash; never exposed in API DTOs. |
 | `role` | `user_role` | No | `'USER'` | Role enum (`USER` or `ADMIN`). |
 | `created_at` | `TIMESTAMPTZ` | No | `now()` | UTC account creation timestamp. |
@@ -33,7 +33,7 @@
 | Column | Data Type | Nullable | Default | Constraints / Notes |
 | :--- | :--- | :---: | :--- | :--- |
 | `id` | `UUID` | No | `gen_random_uuid()` | Primary Key. |
-| `event_code` | `VARCHAR(50)` | No | — | App-normalized (`trim().toUpperCase()`); Unique via functional index `idx_events_code_unique` on `UPPER(BTRIM(event_code))`. |
+| `event_code` | `VARCHAR(50)` | No | — | App-normalized (`trim().toUpperCase()`); Unique via functional index `idx_events_code_normalized` on `UPPER(BTRIM(event_code))`; `CHECK (LENGTH(BTRIM(event_code)) > 0)`. |
 | `name` | `VARCHAR(200)` | No | — | Event title. |
 | `description` | `TEXT` | Yes | `NULL` | Optional event description. |
 | `venue` | `VARCHAR(200)` | No | — | Event location/venue. |

@@ -15,7 +15,7 @@ Choose a password hashing algorithm, token format, and client-to-server transpor
 3. **Server-side stateful sessions stored in DB/Redis.**
 
 ## Decision
-Use **Argon2id** for password hashing and **stateless signed JWTs** (e.g., 24-hour expiry) transmitted via the **`Authorization: Bearer <token>`** header. Authorization (`ADMIN` role and `booking.userId === currentUser.id` ownership) is strictly enforced by backend middleware/services.
+Use **Argon2id** for password hashing and **stateless HS256 JWTs** (**1-hour** expiry, validating signature, `iss`, `aud`, `exp`, and payload claims) transmitted via the **`Authorization: Bearer <token>`** header. Sensitive authorization checks verify that the authenticated user still exists and do not rely on stale role claims. Authorization (`ADMIN` role and `booking.userId === currentUser.id` ownership) is strictly enforced by backend middleware/services.
 
 ## Reasons
 - Argon2id is the modern OWASP-recommended memory-hard password hashing standard.

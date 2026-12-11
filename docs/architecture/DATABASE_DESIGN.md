@@ -27,14 +27,15 @@ All timestamps use **`TIMESTAMPTZ`** stored in **UTC**. All monetary values use 
 ### 2.1 `users`
 - **Primary Key:** `id UUID DEFAULT gen_random_uuid()`
 - **Columns:** `name VARCHAR(120) NOT NULL`, `email VARCHAR(255) NOT NULL`, `password_hash TEXT NOT NULL`, `role user_role NOT NULL DEFAULT 'USER'`, `created_at TIMESTAMPTZ NOT NULL DEFAULT now()`, `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`
-- **Constraints:** Functional unique index `idx_users_email_unique` on `LOWER(BTRIM(email))` (no redundant ordinary `UNIQUE (email)` constraint).
+- **Constraints:** Functional unique index `idx_users_email_normalized` on `LOWER(BTRIM(email))` (no redundant ordinary `UNIQUE (email)` constraint), plus `CHECK` constraints `users_email_not_blank`, `users_name_not_blank`, `users_password_hash_not_blank`.
 - **Update Behavior:** Initialized via `DEFAULT now()`; Prisma `@updatedAt` updates `updated_at` in UTC on ORM writes, and raw SQL `UPDATE` statements explicitly set `updated_at = NOW()`.
 
 ### 2.2 `events`
 - **Primary Key:** `id UUID DEFAULT gen_random_uuid()`
 - **Columns:** `event_code VARCHAR(50) NOT NULL`, `name VARCHAR(200) NOT NULL`, `description TEXT NULL`, `venue VARCHAR(200) NOT NULL`, `category VARCHAR(100) NOT NULL`, `date_time TIMESTAMPTZ NOT NULL`, `ticket_price NUMERIC(10, 2) NOT NULL`, `total_capacity INTEGER NOT NULL`, `available_seats INTEGER NOT NULL`, `created_at TIMESTAMPTZ NOT NULL DEFAULT now()`, `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`
 - **Constraints:**
-  - Functional unique index `idx_events_code_unique` on `UPPER(BTRIM(event_code))` (no redundant ordinary `UNIQUE (event_code)` constraint)
+  - Functional unique index `idx_events_code_normalized` on `UPPER(BTRIM(event_code))` (no redundant ordinary `UNIQUE (event_code)` constraint)
+  - Non-blank `CHECK` constraints: `events_event_code_not_blank`, `events_name_not_blank`, `events_venue_not_blank`, `events_category_not_blank`
   - `CHECK (ticket_price >= 0)`
   - `CHECK (total_capacity >= 0)`
   - `CHECK (available_seats >= 0)`

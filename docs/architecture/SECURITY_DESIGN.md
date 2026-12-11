@@ -19,9 +19,9 @@
 
 | Control Area | Design Decision |
 | :--- | :--- |
-| **Password Hashing** | **Argon2id** (`argon2` library) with per-password random salt. Plaintext passwords are never stored or logged. |
-| **Token Handling** | Stateless JWT signed with HS256 using a strong `JWT_SECRET` from environment variables; 24-hour expiry (`exp`). Claims minimal (`sub: userId`, `role`). |
-| **Client Token Storage** | Sent via `Authorization: Bearer <token>`. Stored in React `AuthContext` + `localStorage` for refresh persistence (`ADR-004`). Mitigates XSS via React's default output escaping, Helmet CSP headers, and prohibiting `dangerouslySetInnerHTML`. *(Trade-off vs `HttpOnly` cookie: avoids CSRF complexity across dev origins; requires strict XSS hygiene.)* |
+| **Password Hashing** | **Argon2id** (`argon2` library: `memoryCost: 65536`, `timeCost: 3`, `parallelism: 1`) with per-password random salt. Login executes a cached dummy Argon2id verification on unknown emails to reduce timing enumeration. Plaintext passwords are never stored or logged. |
+| **Token Handling** | Stateless **HS256** JWT signed with `JWT_SECRET` (generated via `crypto.randomBytes(32)` for 256 bits of entropy; a 32-char string length check is a structural guard only, not proof of 256-bit entropy). Validates signature, `exp` (**1h**), `iss` (`JWT_ISSUER`), `aud` (`JWT_AUDIENCE`), and decoded payload claims (`sub`, `role`). Protected endpoints verify the user still exists and do not rely on stale role claims for sensitive authorization decisions. |
+| **Client Token Storage** | Sent via `Authorization: Bearer <token>`. Stored in React `AuthContext` + `localStorage` for refresh persistence (`ADR-004`). **Trade-off:** Avoids CSRF complexity across separate dev/prod origins, but increases exposure if XSS occurs—mitigated by React's default escaping, Helmet CSP headers, and prohibiting `dangerouslySetInnerHTML`. (`HttpOnly; SameSite=Lax` cookies remain the alternative if XSS surface grows.) |
 | **Privilege Escalation Prevention** | `POST /api/v1/auth/register` hardcodes `role = 'USER'` on the server and ignores/rejects any client-supplied `role` field. `ADMIN` accounts are seeded/configured only. |
 | **Input Validation** | Every request body, query string, and route param is validated at the API boundary using **Zod** schemas before reaching services. |
 | **SQL Injection Prevention** | All queries use **Prisma** parameterized queries or tagged-template `$queryRaw` (`SELECT ... FOR UPDATE WHERE id = ${eventId}`), never string concatenation. |

@@ -38,21 +38,26 @@
     "error": {
       "code": "INSUFFICIENT_SEATS",
       "message": "Requested quantity exceeds available seats.",
-      "details": [{ "field": "quantity", "message": "..." }],
-      "requestId": "req-abc-123"
+      "details": [{ "field": "quantity", "message": "..." }]
     }
   }
   ```
+  *(Note: Optional `requestId` correlation field is planned for observability, not yet implemented as of Phase 4.2.)*
 
 ---
 
-## 2. Endpoint Contracts
+## 2. Endpoint Contracts (Implementation Status)
+
+>**Implementation Status (as of Phase 4.2):**
+>- **Implemented:** `GET /api/v1/health`
+>- **Planned (Phase 4.3+):** All `/auth/*`, `/events/*`, `/bookings/*`, and `/admin/*` endpoints below.
 
 ### 2.1 Authentication Endpoints
-| Method & Route | Purpose | Auth / Role | Request Body | Success Response | Error Responses |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `POST /api/v1/auth/register` | Register a normal user (`USER`). | Public (Guest) | `{ name, email, password }` *(any `role` field ignored/rejected)* | `201 Created`: `{ user: { id, name, email, role: "USER" } }` | `400` validation error, `409` email already exists, `429` rate limit |
-| `POST /api/v1/auth/login` | Authenticate user/admin and issue JWT. | Public | `{ email, password }` | `200 OK`: `{ token, user: { id, name, email, role } }` | `400` validation error, `401` invalid email or password, `429` rate limit |
+| Method & Route | Status | Purpose | Auth / Role | Request Body | Success Response | Error Responses |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `POST /api/v1/auth/register` | Planned | Register a normal user (`USER`). | Public (Guest) | `{ name, email, password }` *(rejects unexpected `role` input)* | `201 Created`: `{ user: { id, name, email, role: "USER" } }` | `400` validation error, `409` email already exists, `429` rate limit |
+| `POST /api/v1/auth/login` | Planned | Authenticate user/admin and issue JWT. | Public | `{ email, password }` | `200 OK`: `{ token, user: { id, name, email, role } }` | `400` validation error, `401` invalid email or password, `429` rate limit |
+| `GET /api/v1/auth/me` | Planned | Return currently authenticated user profile. | Auth (`USER` / `ADMIN`, user must still exist) | None | `200 OK`: `{ user: { id, name, email, role } }` | `401` missing/invalid/expired token or deleted user |
 
 ### 2.2 Public Event Discovery Endpoints
 | Method & Route | Purpose | Auth / Role | Request / Query | Success Response | Error Responses |
