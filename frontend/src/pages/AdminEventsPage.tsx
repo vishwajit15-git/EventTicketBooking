@@ -89,6 +89,18 @@ export function AdminEventsPage() {
         if (signal?.aborted) {
           return;
         }
+        if (result.data.length === 0 && currentPage > 1 && currentPage > result.meta.totalPages) {
+          const targetPage = Math.max(1, result.meta.totalPages);
+          setSearchParams(
+            (prev) => {
+              const nextParams = new URLSearchParams(prev);
+              nextParams.set('page', String(targetPage));
+              return nextParams;
+            },
+            { replace: true },
+          );
+          return;
+        }
         setEvents(result.data);
         setMeta(result.meta);
       } catch (err) {
@@ -109,7 +121,7 @@ export function AdminEventsPage() {
         }
       }
     },
-    [token, currentPage, handleUnauthorized],
+    [token, currentPage, handleUnauthorized, setSearchParams],
   );
 
   useEffect(() => {

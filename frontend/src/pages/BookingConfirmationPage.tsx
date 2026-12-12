@@ -67,6 +67,12 @@ export function BookingConfirmationPage() {
   );
 
   useEffect(() => {
+    setBooking(null);
+    setNotFound(false);
+    setFetchError(null);
+  }, [id]);
+
+  useEffect(() => {
     const controller = new AbortController();
     void loadBooking(controller.signal);
     return () => {
@@ -74,7 +80,7 @@ export function BookingConfirmationPage() {
     };
   }, [loadBooking, reloadCount]);
 
-  if (isLoading) {
+  if (isLoading || (booking !== null && booking.id !== id && !notFound && !fetchError)) {
     return (
       <div className="border border-heritage-border bg-heritage-surface p-8 font-mono text-xs uppercase tracking-widest text-heritage-muted">
         Loading booking confirmation...

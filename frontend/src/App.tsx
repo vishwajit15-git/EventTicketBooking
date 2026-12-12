@@ -1,8 +1,9 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { AdminRoute } from './auth/AdminRoute.js';
 import { AuthProvider } from './auth/AuthContext.js';
 import { ProtectedRoute } from './auth/ProtectedRoute.js';
 import { AppShell } from './components/layout/AppShell.js';
+import { EmptyState } from './components/ui/EmptyState.js';
 import { AdminCreateEventPage } from './pages/AdminCreateEventPage.js';
 import { AdminEditEventPage } from './pages/AdminEditEventPage.js';
 import { AdminEventsPage } from './pages/AdminEventsPage.js';
@@ -12,6 +13,20 @@ import { EventsListPage } from './pages/EventsListPage.js';
 import { LoginPage } from './pages/LoginPage.js';
 import { MyBookingsPage } from './pages/MyBookingsPage.js';
 import { RegisterPage } from './pages/RegisterPage.js';
+
+function NotFoundPage() {
+  const navigate = useNavigate();
+  return (
+    <EmptyState
+      title="Page Not Found"
+      description="The page you requested does not exist."
+      actionLabel="Browse Events"
+      onAction={() => {
+        void navigate('/events');
+      }}
+    />
+  );
+}
 
 export function AppRoutes() {
   return (
@@ -62,6 +77,7 @@ export function AppRoutes() {
             </AdminRoute>
           }
         />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </AppShell>
   );
