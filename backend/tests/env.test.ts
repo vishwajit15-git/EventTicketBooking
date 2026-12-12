@@ -50,4 +50,41 @@ describe('Environment validation', () => {
       }),
     ).toThrow(/Invalid environment configuration/);
   });
+
+  it('requires explicit non-wildcard CORS_ORIGIN in production while keeping dev default', () => {
+    const validSecret = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90';
+    const validDb = 'postgresql://user:pass@localhost:5432/test_db';
+
+    const dev = parseEnv({
+      NODE_ENV: 'development',
+      DATABASE_URL: validDb,
+      JWT_SECRET: validSecret,
+    });
+    expect(dev.CORS_ORIGIN).toBe('http://localhost:5173');
+
+    expect(() =>
+      parseEnv({
+        NODE_ENV: 'production',
+        DATABASE_URL: validDb,
+        JWT_SECRET: validSecret,
+      }),
+    ).toThrow(/CORS_ORIGIN/i);
+
+    expect(() =>
+      parseEnv({
+        NODE_ENV: 'production',
+        DATABASE_URL: validDb,
+        JWT_SECRET: validSecret,
+        CORS_ORIGIN: '*',
+      }),
+    ).toThrow(/CORS_ORIGIN/i);
+
+    const prod = parseEnv({
+      NODE_ENV: 'production',
+      DATABASE_URL: validDb,
+      JWT_SECRET: validSecret,
+      CORS_ORIGIN: 'https://events.example.com',
+    });
+    expect(prod.CORS_ORIGIN).toBe('https://events.example.com');
+  });
 });

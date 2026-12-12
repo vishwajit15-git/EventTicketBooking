@@ -31,6 +31,7 @@ describe('createApp() security guard for auth routes', () => {
       createApp({
         ...baseDeps,
         authService: stubAuthService,
+        registerRateLimiter: stubRateLimiter,
         authenticate: stubAuthenticate,
       }),
     ).toThrow(/loginRateLimiter/i);
@@ -42,16 +43,18 @@ describe('createApp() security guard for auth routes', () => {
         ...baseDeps,
         authService: stubAuthService,
         loginRateLimiter: stubRateLimiter,
+        registerRateLimiter: stubRateLimiter,
       }),
     ).toThrow(/authenticate/i);
   });
 
-  it('accepts authService when both loginRateLimiter and authenticate are provided', () => {
+  it('accepts authService when loginRateLimiter, registerRateLimiter, and authenticate are provided', () => {
     expect(() =>
       createApp({
         ...baseDeps,
         authService: stubAuthService,
         loginRateLimiter: stubRateLimiter,
+        registerRateLimiter: stubRateLimiter,
         authenticate: stubAuthenticate,
       }),
     ).not.toThrow();

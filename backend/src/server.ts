@@ -5,7 +5,10 @@ import { AuthService } from './modules/auth/auth.service.js';
 import { PrismaUserRepository } from './modules/users/prisma-user.repository.js';
 import { checkDatabaseHealth, disconnectDatabase, getPrismaClient } from './shared/db/prisma.js';
 import { createAuthenticateMiddleware } from './shared/middleware/authenticate.js';
-import { createLoginRateLimiter } from './shared/middleware/rate-limit.js';
+import {
+  createLoginRateLimiter,
+  createRegisterRateLimiter,
+} from './shared/middleware/rate-limit.js';
 import { Argon2PasswordHasher } from './shared/security/password-hasher.js';
 import { JwtTokenService } from './shared/security/token-service.js';
 
@@ -33,6 +36,7 @@ async function main(): Promise<void> {
   });
   const authService = new AuthService({ userRepository, passwordHasher, tokenService });
   const loginRateLimiter = createLoginRateLimiter();
+  const registerRateLimiter = createRegisterRateLimiter();
   const authenticate = createAuthenticateMiddleware({ tokenService, userRepository });
 
   const app = createApp({
@@ -40,6 +44,7 @@ async function main(): Promise<void> {
     checkDbHealth: () => checkDatabaseHealth(prisma),
     authService,
     loginRateLimiter,
+    registerRateLimiter,
     authenticate,
   });
 

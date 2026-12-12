@@ -48,4 +48,49 @@ describe('Express errorHandler middleware', () => {
     expect(consoleSpy).toHaveBeenCalledOnce();
     consoleSpy.mockRestore();
   });
+
+  it('maps malformed JSON SyntaxError to 400 VALIDATION_ERROR without exposing parser details', async () => {
+    const app = express();
+    app.use(express.json({ limit: '16kb' }));
+    app.post('/echo', (_req, res) => {
+      res.status(200).json({ ok: true });
+    });
+    app.use(errorHandler);
+
+    const response = await request(app)
+      .post('/echo')
+      .set('Content-Type', 'application/json')
+      .send('{"broken":');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Malformed JSON request body.',
+      },
+    });
+  });
+
+  it('maps oversized JSON body to 413 PAYLOAD_TOO_LARGE', async () => {
+    const app = express();
+    app.use(express.json({ limit: '16kb' }));
+    app.post('/echo', (_req, res) => {
+      res.status(200).json({ ok: true });
+    });
+    app.use(errorHandler);
+
+    const oversized = JSON.stringify({ data: 'x'.repeat(20 * 1024) });
+    const response = await request(app)
+      .post('/echo')
+      .set('Content-Type', 'application/json')
+      .send(oversized);
+
+    expect(response.status).toBe(413);
+    expect(response.body).toEqual({
+      error: {
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'Request payload exceeds the 16kb limit.',
+      },
+    });
+  });
 });

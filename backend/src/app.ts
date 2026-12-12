@@ -3,15 +3,20 @@ import express, { type Express, type RequestHandler } from 'express';
 import helmet from 'helmet';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import type { AuthService } from './modules/auth/auth.service.js';
-import { errorHandler } from './shared/errors/app-error.js';
+import { errorHandler, notFoundHandler } from './shared/errors/app-error.js';
 
 export interface AppDependencies {
   corsOrigins: string[];
   checkDbHealth: () => Promise<boolean>;
   authService?: AuthService;
   loginRateLimiter?: RequestHandler;
+  registerRateLimiter?: RequestHandler;
   authenticate?: RequestHandler;
 }
+
+const JSON_BODY_LIMIT = '16kb';
+const ALLOWED_CORS_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
+const ALLOWED_CORS_HEADERS = ['Content-Type', 'Authorization'];
 
 /**
  * Creates the Express application with security headers, CORS, routes, and error handler.
@@ -19,6 +24,9 @@ export interface AppDependencies {
 export function createApp(deps: AppDependencies): Express {
   if (deps.authService && !deps.loginRateLimiter) {
     throw new Error('loginRateLimiter is required when authService is provided.');
+  }
+  if (deps.authService && !deps.registerRateLimiter) {
+    throw new Error('registerRateLimiter is required when authService is provided.');
   }
   if (deps.authService && !deps.authenticate) {
     throw new Error('authenticate is required when authService is provided.');
@@ -30,9 +38,12 @@ export function createApp(deps: AppDependencies): Express {
   app.use(
     cors({
       origin: deps.corsOrigins,
+      methods: ALLOWED_CORS_METHODS,
+      allowedHeaders: ALLOWED_CORS_HEADERS,
+      credentials: false,
     }),
   );
-  app.use(express.json());
+  app.use(express.json({ limit: JSON_BODY_LIMIT }));
 
   app.get('/api/v1/health', async (_req, res, next) => {
     try {
@@ -47,13 +58,19 @@ export function createApp(deps: AppDependencies): Express {
     }
   });
 
-  if (deps.authService && deps.loginRateLimiter && deps.authenticate) {
+  if (deps.authService && deps.loginRateLimiter && deps.registerRateLimiter && deps.authenticate) {
     app.use(
       '/api/v1/auth',
-      createAuthRouter(deps.authService, deps.loginRateLimiter, deps.authenticate),
+      createAuthRouter(
+        deps.authService,
+        deps.loginRateLimiter,
+        deps.registerRateLimiter,
+        deps.authenticate,
+      ),
     );
   }
 
+  app.use(notFoundHandler);
   app.use(errorHandler);
 
   return app;

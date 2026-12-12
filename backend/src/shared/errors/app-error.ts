@@ -54,6 +54,34 @@ export class DatabaseUnavailableError extends AppError {
   }
 }
 
+interface BodyParserError {
+  type?: unknown;
+  status?: unknown;
+}
+
+function isMalformedJsonError(err: unknown): boolean {
+  if (!(err instanceof SyntaxError)) {
+    return false;
+  }
+  const parserErr = err as BodyParserError;
+  return parserErr.type === 'entity.parse.failed' && parserErr.status === 400;
+}
+
+function isPayloadTooLargeError(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null) {
+    return false;
+  }
+  const parserErr = err as BodyParserError;
+  return parserErr.type === 'entity.too.large' || parserErr.status === 413;
+}
+
+/**
+ * Terminal middleware for unmatched routes, forwarding a standard 404 NotFoundError.
+ */
+export function notFoundHandler(_req: Request, _res: Response, next: NextFunction): void {
+  next(new NotFoundError('Route not found.'));
+}
+
 /**
  * Central Express error handler returning the standard JSON error envelope.
  */
@@ -63,6 +91,26 @@ export function errorHandler(
   res: Response,
   _next: NextFunction,
 ): void {
+  if (isMalformedJsonError(err)) {
+    res.status(400).json({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Malformed JSON request body.',
+      },
+    });
+    return;
+  }
+
+  if (isPayloadTooLargeError(err)) {
+    res.status(413).json({
+      error: {
+        code: 'PAYLOAD_TOO_LARGE',
+        message: 'Request payload exceeds the 16kb limit.',
+      },
+    });
+    return;
+  }
+
   if (err instanceof AppError) {
     res.status(err.statusCode).json({
       error: {

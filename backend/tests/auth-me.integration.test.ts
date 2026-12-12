@@ -9,7 +9,10 @@ import type { UserRepository } from '../src/modules/users/user.repository.js';
 import { errorHandler } from '../src/shared/errors/app-error.js';
 import { createAuthenticateMiddleware } from '../src/shared/middleware/authenticate.js';
 import { authorize } from '../src/shared/middleware/authorize.js';
-import { createLoginRateLimiter } from '../src/shared/middleware/rate-limit.js';
+import {
+  createLoginRateLimiter,
+  createRegisterRateLimiter,
+} from '../src/shared/middleware/rate-limit.js';
 import { Argon2PasswordHasher } from '../src/shared/security/password-hasher.js';
 import { JwtTokenService } from '../src/shared/security/token-service.js';
 import { createTestPrismaClient, resetTestDatabase } from './helpers/test-db.js';
@@ -34,6 +37,7 @@ describe('GET /api/v1/auth/me & Authorization (HTTP + PostgreSQL Integration)', 
     checkDbHealth: () => Promise.resolve(true),
     authService,
     loginRateLimiter: createLoginRateLimiter({ skip: () => true }),
+    registerRateLimiter: createRegisterRateLimiter({ skip: () => true }),
     authenticate,
   });
 
@@ -159,6 +163,7 @@ describe('GET /api/v1/auth/me & Authorization (HTTP + PostgreSQL Integration)', 
       checkDbHealth: () => Promise.resolve(true),
       authService: new AuthService({ userRepository: failingRepo, passwordHasher, tokenService }),
       loginRateLimiter: createLoginRateLimiter({ skip: () => true }),
+      registerRateLimiter: createRegisterRateLimiter({ skip: () => true }),
       authenticate: failingAuth,
     });
 

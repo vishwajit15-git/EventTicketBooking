@@ -4,7 +4,10 @@ import { createApp } from '../src/app.js';
 import { AuthService } from '../src/modules/auth/auth.service.js';
 import { PrismaUserRepository } from '../src/modules/users/prisma-user.repository.js';
 import { createAuthenticateMiddleware } from '../src/shared/middleware/authenticate.js';
-import { createLoginRateLimiter } from '../src/shared/middleware/rate-limit.js';
+import {
+  createLoginRateLimiter,
+  createRegisterRateLimiter,
+} from '../src/shared/middleware/rate-limit.js';
 import { Argon2PasswordHasher } from '../src/shared/security/password-hasher.js';
 import { JwtTokenService } from '../src/shared/security/token-service.js';
 import { createTestPrismaClient, resetTestDatabase } from './helpers/test-db.js';
@@ -29,6 +32,7 @@ describe('POST /api/v1/auth/login (HTTP + PostgreSQL Integration)', () => {
     checkDbHealth: () => Promise.resolve(true),
     authService,
     loginRateLimiter: createLoginRateLimiter({ skip: () => true }),
+    registerRateLimiter: createRegisterRateLimiter({ skip: () => true }),
     authenticate,
   });
 
@@ -132,6 +136,7 @@ describe('POST /api/v1/auth/login rate limiting (Isolated Limiter)', () => {
     checkDbHealth: () => Promise.resolve(true),
     authService,
     loginRateLimiter: createLoginRateLimiter({ max: 2, windowMs: 60_000 }),
+    registerRateLimiter: createRegisterRateLimiter({ skip: () => true }),
     authenticate,
   });
 
