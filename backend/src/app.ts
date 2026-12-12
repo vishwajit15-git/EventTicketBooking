@@ -3,6 +3,8 @@ import express, { type Express, type RequestHandler } from 'express';
 import helmet from 'helmet';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import type { AuthService } from './modules/auth/auth.service.js';
+import { createAdminEventRouter, createPublicEventRouter } from './modules/events/event.routes.js';
+import type { EventService } from './modules/events/event.service.js';
 import { errorHandler, notFoundHandler } from './shared/errors/app-error.js';
 
 export interface AppDependencies {
@@ -12,6 +14,7 @@ export interface AppDependencies {
   loginRateLimiter?: RequestHandler;
   registerRateLimiter?: RequestHandler;
   authenticate?: RequestHandler;
+  eventService?: EventService;
 }
 
 const JSON_BODY_LIMIT = '16kb';
@@ -30,6 +33,9 @@ export function createApp(deps: AppDependencies): Express {
   }
   if (deps.authService && !deps.authenticate) {
     throw new Error('authenticate is required when authService is provided.');
+  }
+  if (deps.eventService && !deps.authenticate) {
+    throw new Error('authenticate is required when eventService is provided.');
   }
 
   const app = express();
@@ -68,6 +74,11 @@ export function createApp(deps: AppDependencies): Express {
         deps.authenticate,
       ),
     );
+  }
+
+  if (deps.eventService && deps.authenticate) {
+    app.use('/api/v1/events', createPublicEventRouter(deps.eventService));
+    app.use('/api/v1/admin/events', createAdminEventRouter(deps.eventService, deps.authenticate));
   }
 
   app.use(notFoundHandler);

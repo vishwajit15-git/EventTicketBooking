@@ -2,7 +2,10 @@ import 'dotenv/config';
 import { createApp } from './app.js';
 import { parseEnv } from './config/env.js';
 import { AuthService } from './modules/auth/auth.service.js';
+import { EventService } from './modules/events/event.service.js';
+import { PrismaEventRepository } from './modules/events/prisma-event.repository.js';
 import { PrismaUserRepository } from './modules/users/prisma-user.repository.js';
+import { SystemClock } from './shared/clock/clock.js';
 import { checkDatabaseHealth, disconnectDatabase, getPrismaClient } from './shared/db/prisma.js';
 import { createAuthenticateMiddleware } from './shared/middleware/authenticate.js';
 import {
@@ -27,6 +30,8 @@ async function main(): Promise<void> {
     .filter(Boolean);
 
   const userRepository = new PrismaUserRepository(prisma);
+  const eventRepository = new PrismaEventRepository(prisma);
+  const clock = new SystemClock();
   const passwordHasher = new Argon2PasswordHasher();
   const tokenService = new JwtTokenService({
     secret: env.JWT_SECRET,
@@ -35,6 +40,7 @@ async function main(): Promise<void> {
     audience: env.JWT_AUDIENCE,
   });
   const authService = new AuthService({ userRepository, passwordHasher, tokenService });
+  const eventService = new EventService({ eventRepository, clock });
   const loginRateLimiter = createLoginRateLimiter();
   const registerRateLimiter = createRegisterRateLimiter();
   const authenticate = createAuthenticateMiddleware({ tokenService, userRepository });
@@ -46,6 +52,7 @@ async function main(): Promise<void> {
     loginRateLimiter,
     registerRateLimiter,
     authenticate,
+    eventService,
   });
 
   const server = app.listen(env.PORT, () => {
