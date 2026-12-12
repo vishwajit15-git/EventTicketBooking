@@ -156,31 +156,89 @@ describe('Routing and auth guards', () => {
     });
   });
 
-  it('allows ADMIN on both ordinary user routes and admin event routes', async () => {
+  it('allows ADMIN on both ordinary user routes and all three admin event routes', async () => {
+    const eventId = '11111111-1111-4111-8111-111111111111';
     sessionStorage.setItem(SESSION_TOKEN_KEY, 'admin-jwt');
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockImplementation(() =>
-        Promise.resolve(
+      vi.fn().mockImplementation((url: string) => {
+        if (url.includes('/admin/events')) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                data: [],
+                meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+              }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } },
+            ),
+          );
+        }
+        if (url.endsWith(`/events/${eventId}`)) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                data: {
+                  id: eventId,
+                  eventCode: 'CONCERT-01',
+                  name: 'Winter Chamber Concert',
+                  description: null,
+                  venue: 'Symphony Hall',
+                  category: 'Music',
+                  dateTime: '2030-12-20T19:30:00.000Z',
+                  ticketPrice: 500,
+                  totalCapacity: 100,
+                  availableSeats: 50,
+                  createdAt: '2026-12-01T10:00:00.000Z',
+                  updatedAt: '2026-12-01T10:00:00.000Z',
+                },
+              }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } },
+            ),
+          );
+        }
+        if (url.includes('/bookings')) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                data: [],
+                meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+              }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } },
+            ),
+          );
+        }
+        return Promise.resolve(
           new Response(
             JSON.stringify({
               user: { id: 'a1', name: 'Admin', email: 'admin@example.com', role: 'ADMIN' },
             }),
             { status: 200, headers: { 'Content-Type': 'application/json' } },
           ),
-        ),
-      ),
+        );
+      }),
     );
 
-    const { unmount } = renderAt('/my-bookings');
+    const { unmount: unmountBookings } = renderAt('/my-bookings');
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /my bookings/i })).toBeInTheDocument();
     });
-    unmount();
+    unmountBookings();
 
-    renderAt('/admin/events/new');
+    const { unmount: unmountAdminList } = renderAt('/admin/events');
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /new event/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /admin events/i })).toBeInTheDocument();
+    });
+    unmountAdminList();
+
+    const { unmount: unmountAdminNew } = renderAt('/admin/events/new');
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /create event/i })).toBeInTheDocument();
+    });
+    unmountAdminNew();
+
+    renderAt(`/admin/events/${eventId}/edit`);
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /edit event/i })).toBeInTheDocument();
     });
   });
 

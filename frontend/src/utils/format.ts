@@ -102,3 +102,30 @@ export function toEndOfDayIso(dateValue: string): string | undefined {
 
   return createLocalDateBoundary(year, month, day, 23, 59, 59, 999);
 }
+
+export function toDateTimeLocalValue(isoString: string): string {
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const year = date.getFullYear();
+  const month = pad(date.getMonth() + 1);
+  const day = pad(date.getDate());
+  const hours = pad(date.getHours());
+  const minutes = pad(date.getMinutes());
+
+  return `${String(year)}-${month}-${day}T${hours}:${minutes}`;
+}
+
+export function fromDateTimeLocalValue(localValue: string): string | null {
+  if (!localValue.trim()) {
+    return null;
+  }
+  const date = new Date(localValue);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  return date.toISOString();
+}

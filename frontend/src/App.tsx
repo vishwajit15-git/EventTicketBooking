@@ -3,21 +3,15 @@ import { AdminRoute } from './auth/AdminRoute.js';
 import { AuthProvider } from './auth/AuthContext.js';
 import { ProtectedRoute } from './auth/ProtectedRoute.js';
 import { AppShell } from './components/layout/AppShell.js';
+import { AdminCreateEventPage } from './pages/AdminCreateEventPage.js';
+import { AdminEditEventPage } from './pages/AdminEditEventPage.js';
+import { AdminEventsPage } from './pages/AdminEventsPage.js';
 import { BookingConfirmationPage } from './pages/BookingConfirmationPage.js';
 import { EventDetailPage } from './pages/EventDetailPage.js';
 import { EventsListPage } from './pages/EventsListPage.js';
 import { LoginPage } from './pages/LoginPage.js';
 import { MyBookingsPage } from './pages/MyBookingsPage.js';
 import { RegisterPage } from './pages/RegisterPage.js';
-
-function PlaceholderPage({ title, subtitle }: { title: string; subtitle: string }) {
-  return (
-    <section className="border border-heritage-border bg-heritage-surface p-8">
-      <h1 className="font-serif text-3xl tracking-tight text-heritage-ink">{title}</h1>
-      <p className="mt-2 text-sm text-heritage-muted">{subtitle}</p>
-    </section>
-  );
-}
 
 export function AppRoutes() {
   return (
@@ -48,10 +42,7 @@ export function AppRoutes() {
           path="/admin/events"
           element={
             <AdminRoute>
-              <PlaceholderPage
-                title="Admin Events"
-                subtitle="Admin event management will be implemented in Phase 7.5."
-              />
+              <AdminEventsPage />
             </AdminRoute>
           }
         />
@@ -59,10 +50,7 @@ export function AppRoutes() {
           path="/admin/events/new"
           element={
             <AdminRoute>
-              <PlaceholderPage
-                title="New Event"
-                subtitle="Admin event creation will be implemented in Phase 7.5."
-              />
+              <AdminCreateEventPage />
             </AdminRoute>
           }
         />
@@ -70,10 +58,7 @@ export function AppRoutes() {
           path="/admin/events/:id/edit"
           element={
             <AdminRoute>
-              <PlaceholderPage
-                title="Edit Event"
-                subtitle="Admin event editing will be implemented in Phase 7.5."
-              />
+              <AdminEditEventPage />
             </AdminRoute>
           }
         />

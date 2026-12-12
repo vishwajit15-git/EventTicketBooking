@@ -40,10 +40,12 @@ export function listAdminEvents(
   token: string,
   filters?: EventListFilters,
   onUnauthorized?: () => void,
+  signal?: AbortSignal,
 ): Promise<PaginatedResponse<EventDTO>> {
   return apiRequest<PaginatedResponse<EventDTO>>(`/admin/events${buildQueryString(filters)}`, {
     token,
     onUnauthorized,
+    signal,
   });
 }
 
