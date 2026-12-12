@@ -18,7 +18,11 @@ describe('createApp() security guard for auth routes', () => {
     next();
   };
 
-  it('works without authService and without requiring loginRateLimiter', () => {
+  const stubAuthenticate: RequestHandler = (_req, _res, next) => {
+    next();
+  };
+
+  it('works without authService and without requiring loginRateLimiter or authenticate', () => {
     expect(() => createApp(baseDeps)).not.toThrow();
   });
 
@@ -27,16 +31,28 @@ describe('createApp() security guard for auth routes', () => {
       createApp({
         ...baseDeps,
         authService: stubAuthService,
+        authenticate: stubAuthenticate,
       }),
     ).toThrow(/loginRateLimiter/i);
   });
 
-  it('accepts both authService and loginRateLimiter', () => {
+  it('fails fast when authService is provided without authenticate', () => {
     expect(() =>
       createApp({
         ...baseDeps,
         authService: stubAuthService,
         loginRateLimiter: stubRateLimiter,
+      }),
+    ).toThrow(/authenticate/i);
+  });
+
+  it('accepts authService when both loginRateLimiter and authenticate are provided', () => {
+    expect(() =>
+      createApp({
+        ...baseDeps,
+        authService: stubAuthService,
+        loginRateLimiter: stubRateLimiter,
+        authenticate: stubAuthenticate,
       }),
     ).not.toThrow();
   });

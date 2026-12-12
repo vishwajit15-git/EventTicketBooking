@@ -10,6 +10,7 @@ export interface AppDependencies {
   checkDbHealth: () => Promise<boolean>;
   authService?: AuthService;
   loginRateLimiter?: RequestHandler;
+  authenticate?: RequestHandler;
 }
 
 /**
@@ -18,6 +19,9 @@ export interface AppDependencies {
 export function createApp(deps: AppDependencies): Express {
   if (deps.authService && !deps.loginRateLimiter) {
     throw new Error('loginRateLimiter is required when authService is provided.');
+  }
+  if (deps.authService && !deps.authenticate) {
+    throw new Error('authenticate is required when authService is provided.');
   }
 
   const app = express();
@@ -43,8 +47,11 @@ export function createApp(deps: AppDependencies): Express {
     }
   });
 
-  if (deps.authService && deps.loginRateLimiter) {
-    app.use('/api/v1/auth', createAuthRouter(deps.authService, deps.loginRateLimiter));
+  if (deps.authService && deps.loginRateLimiter && deps.authenticate) {
+    app.use(
+      '/api/v1/auth',
+      createAuthRouter(deps.authService, deps.loginRateLimiter, deps.authenticate),
+    );
   }
 
   app.use(errorHandler);

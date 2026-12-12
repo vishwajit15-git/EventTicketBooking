@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { z } from 'zod';
-import { ValidationError } from '../../shared/errors/app-error.js';
+import { UnauthorizedError, ValidationError } from '../../shared/errors/app-error.js';
 import { loginSchema, registerSchema } from './auth.schema.js';
 import type { AuthService } from './auth.service.js';
 
@@ -32,6 +32,15 @@ export function createAuthController(authService: AuthService) {
       } catch (err) {
         next(err);
       }
+    },
+
+    me: (req: Request, res: Response, next: NextFunction): void => {
+      if (!req.user) {
+        next(new UnauthorizedError('Authentication required.', 'UNAUTHORIZED'));
+        return;
+      }
+
+      res.status(200).json({ user: req.user });
     },
   };
 }
