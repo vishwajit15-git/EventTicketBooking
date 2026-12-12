@@ -93,4 +93,23 @@ describe('Express errorHandler middleware', () => {
       },
     });
   });
+
+  it('treats unrelated SyntaxError instances as 500 INTERNAL_SERVER_ERROR without leaking details', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const app = createErrorTestApp(() => {
+      throw new SyntaxError('Internal regex compilation failure');
+    });
+
+    const response = await request(app).get('/test-error');
+
+    expect(response.status).toBe(500);
+    expect(response.body).toEqual({
+      error: {
+        code: 'INTERNAL_SERVER_ERROR',
+        message: 'An unexpected error occurred.',
+      },
+    });
+    expect(JSON.stringify(response.body)).not.toContain('Internal regex');
+    consoleSpy.mockRestore();
+  });
 });

@@ -2,7 +2,14 @@ import type { RequestHandler } from 'express';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
-import type { AuthService } from '../src/modules/auth/auth.service.js';
+import { AuthService } from '../src/modules/auth/auth.service.js';
+import type { UserRepository } from '../src/modules/users/user.repository.js';
+import {
+  createLoginRateLimiter,
+  createRegisterRateLimiter,
+} from '../src/shared/middleware/rate-limit.js';
+import type { PasswordHasher } from '../src/shared/security/password-hasher.js';
+import type { TokenService } from '../src/shared/security/token-service.js';
 
 describe('Express application security hardening', () => {
   const app = createApp({
@@ -90,4 +97,47 @@ describe('Express application security hardening', () => {
       }),
     ).toThrow(/registerRateLimiter/i);
   });
+
+  it.each(['null', '[]', '"string"'])(
+    'returns 400 VALIDATION_ERROR when non-object JSON %s is sent to register and login',
+    async (rawJsonBody) => {
+      const authService = new AuthService({
+        userRepository: {
+          findByNormalizedEmail: vi.fn(),
+          findById: vi.fn(),
+          create: vi.fn(),
+        } as unknown as UserRepository,
+        passwordHasher: {
+          hash: vi.fn(),
+          verify: vi.fn(),
+          verifyOrDummy: vi.fn(),
+        } as unknown as PasswordHasher,
+        tokenService: { sign: vi.fn(), verify: vi.fn() } as unknown as TokenService,
+      });
+      const authApp = createApp({
+        corsOrigins: ['http://localhost:5173'],
+        checkDbHealth: () => Promise.resolve(true),
+        authService,
+        loginRateLimiter: createLoginRateLimiter({ skip: () => true }),
+        registerRateLimiter: createRegisterRateLimiter({ skip: () => true }),
+        authenticate: (_req, _res, next) => {
+          next();
+        },
+      });
+
+      const regRes = await request(authApp)
+        .post('/api/v1/auth/register')
+        .set('Content-Type', 'application/json')
+        .send(rawJsonBody);
+      expect(regRes.status).toBe(400);
+      expect(regRes.body.error.code).toBe('VALIDATION_ERROR');
+
+      const loginRes = await request(authApp)
+        .post('/api/v1/auth/login')
+        .set('Content-Type', 'application/json')
+        .send(rawJsonBody);
+      expect(loginRes.status).toBe(400);
+      expect(loginRes.body.error.code).toBe('VALIDATION_ERROR');
+    },
+  );
 });

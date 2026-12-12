@@ -51,40 +51,83 @@ describe('Environment validation', () => {
     ).toThrow(/Invalid environment configuration/);
   });
 
-  it('requires explicit non-wildcard CORS_ORIGIN in production while keeping dev default', () => {
-    const validSecret = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90';
+  it('requires explicit valid non-wildcard HTTPS CORS_ORIGIN and 64-char hex JWT_SECRET in production while keeping dev defaults', () => {
+    const validProdSecret = 'a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90';
     const validDb = 'postgresql://user:pass@localhost:5432/test_db';
 
     const dev = parseEnv({
       NODE_ENV: 'development',
       DATABASE_URL: validDb,
-      JWT_SECRET: validSecret,
+      JWT_SECRET: 'dev-secret-at-least-32-characters-long',
     });
     expect(dev.CORS_ORIGIN).toBe('http://localhost:5173');
 
+    // Production CORS_ORIGIN validation
     expect(() =>
       parseEnv({
         NODE_ENV: 'production',
         DATABASE_URL: validDb,
-        JWT_SECRET: validSecret,
+        JWT_SECRET: validProdSecret,
       }),
     ).toThrow(/CORS_ORIGIN/i);
 
-    expect(() =>
-      parseEnv({
-        NODE_ENV: 'production',
-        DATABASE_URL: validDb,
-        JWT_SECRET: validSecret,
-        CORS_ORIGIN: '*',
-      }),
-    ).toThrow(/CORS_ORIGIN/i);
+    for (const badOrigin of [
+      '*',
+      'http://events.example.com',
+      'https://localhost:5173',
+      'https://sub.localhost:5173',
+      'https://127.0.0.1:5173',
+      'https://127.0.0.2:5173',
+      'https://127.10.20.30',
+      'https://[::1]:5173',
+      'https://[0:0:0:0:0:0:0:1]:5173',
+      'not-a-url',
+      'https://events.example.com/path',
+      'https://events.example.com?a=1',
+      'https://events.example.com#frag',
+    ]) {
+      expect(() =>
+        parseEnv({
+          NODE_ENV: 'production',
+          DATABASE_URL: validDb,
+          JWT_SECRET: validProdSecret,
+          CORS_ORIGIN: badOrigin,
+        }),
+      ).toThrow(/CORS_ORIGIN/i);
+    }
 
-    const prod = parseEnv({
+    // Production JWT_SECRET validation (rejects placeholders and non-64-hex formats)
+    for (const badSecret of [
+      'CHANGE_ME_GENERATE_WITH_CRYPTO_RANDOM_BYTES_32',
+      'replace-with-a-random-secret-of-at-least-32-characters',
+      'not-64-hex-characters-but-still-at-least-32-chars',
+      'g'.repeat(64),
+      'a'.repeat(63),
+    ]) {
+      expect(() =>
+        parseEnv({
+          NODE_ENV: 'production',
+          DATABASE_URL: validDb,
+          JWT_SECRET: badSecret,
+          CORS_ORIGIN: 'https://events.example.com',
+        }),
+      ).toThrow(/JWT_SECRET/i);
+    }
+
+    const singleProd = parseEnv({
       NODE_ENV: 'production',
       DATABASE_URL: validDb,
-      JWT_SECRET: validSecret,
+      JWT_SECRET: validProdSecret,
       CORS_ORIGIN: 'https://events.example.com',
     });
-    expect(prod.CORS_ORIGIN).toBe('https://events.example.com');
+    expect(singleProd.CORS_ORIGIN).toBe('https://events.example.com');
+
+    const multiProd = parseEnv({
+      NODE_ENV: 'production',
+      DATABASE_URL: validDb,
+      JWT_SECRET: validProdSecret,
+      CORS_ORIGIN: 'https://events.example.com, https://admin.example.com',
+    });
+    expect(multiProd.CORS_ORIGIN).toBe('https://events.example.com, https://admin.example.com');
   });
 });
