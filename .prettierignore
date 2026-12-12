@@ -4,3 +4,4 @@ coverage/
 docs/
 prompts/
 backend/prisma/migrations/
+backend/src/generated/

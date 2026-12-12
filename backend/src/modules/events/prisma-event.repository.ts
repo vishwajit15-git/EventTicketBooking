@@ -1,4 +1,8 @@
-import { Prisma, type PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '../../generated/prisma/client.js';
+import {
+  isSqlState22003Overflow,
+  matchesUniqueConstraintTarget,
+} from '../../shared/db/prisma-errors.js';
 import { ConflictError, NotFoundError } from '../../shared/errors/app-error.js';
 import type {
   CreateEventRecordInput,
@@ -16,23 +20,7 @@ const EVENT_CODE_UNIQUE_TARGETS = new Set([
 ]);
 
 function isEventCodeUniqueViolation(err: Prisma.PrismaClientKnownRequestError): boolean {
-  if (err.code !== 'P2002') {
-    return false;
-  }
-
-  const target = err.meta?.['target'];
-  if (Array.isArray(target)) {
-    return (
-      target.length === 1 &&
-      typeof target[0] === 'string' &&
-      EVENT_CODE_UNIQUE_TARGETS.has(target[0].toLowerCase())
-    );
-  }
-  if (typeof target === 'string') {
-    return EVENT_CODE_UNIQUE_TARGETS.has(target.toLowerCase());
-  }
-
-  return false;
+  return matchesUniqueConstraintTarget(err, EVENT_CODE_UNIQUE_TARGETS);
 }
 
 function isRecordNotFoundError(err: Prisma.PrismaClientKnownRequestError): boolean {
@@ -40,11 +28,7 @@ function isRecordNotFoundError(err: Prisma.PrismaClientKnownRequestError): boole
 }
 
 function isIntegerOverflowError(err: unknown): boolean {
-  return (
-    err instanceof Prisma.PrismaClientUnknownRequestError &&
-    err.message.includes('code: "22003"') &&
-    err.message.includes('integer out of range')
-  );
+  return isSqlState22003Overflow(err);
 }
 
 function buildWhereClause(filters: EventFilterParams, now?: Date): Prisma.EventWhereInput {

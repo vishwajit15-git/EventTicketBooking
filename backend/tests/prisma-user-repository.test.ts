@@ -1,4 +1,4 @@
-import { Prisma, type PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '../src/generated/prisma/client.js';
 import { describe, expect, it, vi } from 'vitest';
 import { PrismaUserRepository } from '../src/modules/users/prisma-user.repository.js';
 import { ConflictError } from '../src/shared/errors/app-error.js';
@@ -89,5 +89,71 @@ describe('PrismaUserRepository P2002 error mapping (Unit)', () => {
 
     expect(caught).toBe(otherError);
     expect(caught).not.toBeInstanceOf(ConflictError);
+  });
+
+  it('translates Prisma 7 adapter-pg P2002 on idx_users_email_normalized into ConflictError', async () => {
+    const adapterP2002 = new Prisma.PrismaClientKnownRequestError(
+      'Unique constraint failed on the constraint: `idx_users_email_normalized`',
+      {
+        code: 'P2002',
+        clientVersion: '7.10.1',
+        meta: {
+          modelName: 'User',
+          driverAdapterError: {
+            name: 'DriverAdapterError',
+            message: 'UniqueConstraintViolation',
+            cause: {
+              constraint: { index: 'idx_users_email_normalized' },
+              kind: 'UniqueConstraintViolation',
+              originalCode: '23505',
+              table: 'users',
+            },
+          },
+        },
+      },
+    );
+    const repo = new PrismaUserRepository(makeMockPrisma(adapterP2002));
+
+    await expect(
+      repo.create({ name: 'Alice', email: 'alice@example.com', passwordHash: 'hash' }),
+    ).rejects.toThrow(ConflictError);
+  });
+
+  it('propagates Prisma 7 adapter-pg P2002 for unrelated index or missing metadata unchanged', async () => {
+    const unrelatedAdapterP2002 = new Prisma.PrismaClientKnownRequestError(
+      'Unique constraint failed on the constraint: `users_pkey`',
+      {
+        code: 'P2002',
+        clientVersion: '7.10.1',
+        meta: {
+          modelName: 'User',
+          driverAdapterError: {
+            name: 'DriverAdapterError',
+            message: 'UniqueConstraintViolation',
+            cause: {
+              constraint: { index: 'users_pkey' },
+              kind: 'UniqueConstraintViolation',
+              originalCode: '23505',
+              table: 'users',
+            },
+          },
+        },
+      },
+    );
+    const repo = new PrismaUserRepository(makeMockPrisma(unrelatedAdapterP2002));
+
+    await expect(
+      repo.create({ name: 'Alice', email: 'alice@example.com', passwordHash: 'hash' }),
+    ).rejects.toBe(unrelatedAdapterP2002);
+
+    const emptyMetaP2002 = new Prisma.PrismaClientKnownRequestError('Unique constraint failed', {
+      code: 'P2002',
+      clientVersion: '7.10.1',
+    });
+    const emptyMetaRepo = new PrismaUserRepository(makeMockPrisma(emptyMetaP2002));
+
+    await expect(
+      emptyMetaRepo.create({ name: 'Alice', email: 'alice@example.com', passwordHash: 'hash' }),
+    ).rejects.toBe(emptyMetaP2002);
   });
 });

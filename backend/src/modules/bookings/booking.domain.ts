@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../generated/prisma/client.js';
 import { ConflictError } from '../../shared/errors/app-error.js';
 import type { BookingWithEventRecord } from './booking.repository.js';
 

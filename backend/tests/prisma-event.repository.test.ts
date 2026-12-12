@@ -1,4 +1,4 @@
-import { Prisma, type PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '../src/generated/prisma/client.js';
 import { describe, expect, it, vi } from 'vitest';
 import { PrismaEventRepository } from '../src/modules/events/prisma-event.repository.js';
 import { ConflictError, NotFoundError } from '../src/shared/errors/app-error.js';
@@ -190,6 +190,144 @@ describe('PrismaEventRepository (unit)', () => {
     const unrelatedRepo = new PrismaEventRepository(unrelatedPrisma);
 
     await expect(unrelatedRepo.addSeats(updatedRow.id, 10)).rejects.toBe(unrelatedUnknownError);
+  });
+
+  it('maps Prisma 7 adapter-pg P2002 on idx_events_code_normalized to ConflictError and propagates unrelated indexes', async () => {
+    const adapterP2002 = new Prisma.PrismaClientKnownRequestError(
+      'Unique constraint failed on the constraint: `idx_events_code_normalized`',
+      {
+        code: 'P2002',
+        clientVersion: '7.10.1',
+        meta: {
+          modelName: 'Event',
+          driverAdapterError: {
+            name: 'DriverAdapterError',
+            message: 'UniqueConstraintViolation',
+            cause: {
+              constraint: { index: 'idx_events_code_normalized' },
+              kind: 'UniqueConstraintViolation',
+              originalCode: '23505',
+              table: 'events',
+            },
+          },
+        },
+      },
+    );
+
+    const createRepo = new PrismaEventRepository({
+      event: { create: vi.fn().mockRejectedValue(adapterP2002) },
+    } as unknown as PrismaClient);
+    await expect(
+      createRepo.create({
+        eventCode: 'EVT-01',
+        name: 'Jazz Night',
+        venue: 'Hall',
+        category: 'Music',
+        dateTime: new Date('2027-07-01T18:00:00.000Z'),
+        ticketPrice: 40,
+        totalCapacity: 100,
+        availableSeats: 100,
+      }),
+    ).rejects.toThrow(ConflictError);
+
+    const updateRepo = new PrismaEventRepository({
+      event: { update: vi.fn().mockRejectedValue(adapterP2002) },
+    } as unknown as PrismaClient);
+    await expect(
+      updateRepo.updateMetadata(makeEventRow().id, {
+        eventCode: 'EVT-01',
+        name: 'Jazz Night',
+        description: null,
+        venue: 'Hall',
+        category: 'Music',
+        dateTime: new Date('2027-07-01T18:00:00.000Z'),
+        ticketPrice: 40,
+      }),
+    ).rejects.toThrow(ConflictError);
+
+    const unrelatedAdapterP2002 = new Prisma.PrismaClientKnownRequestError(
+      'Unique constraint failed on the constraint: `events_pkey`',
+      {
+        code: 'P2002',
+        clientVersion: '7.10.1',
+        meta: {
+          modelName: 'Event',
+          driverAdapterError: {
+            name: 'DriverAdapterError',
+            message: 'UniqueConstraintViolation',
+            cause: {
+              constraint: { index: 'events_pkey' },
+              kind: 'UniqueConstraintViolation',
+              originalCode: '23505',
+              table: 'events',
+            },
+          },
+        },
+      },
+    );
+    const unrelatedRepo = new PrismaEventRepository({
+      event: { create: vi.fn().mockRejectedValue(unrelatedAdapterP2002) },
+    } as unknown as PrismaClient);
+    await expect(
+      unrelatedRepo.create({
+        eventCode: 'EVT-01',
+        name: 'Jazz Night',
+        venue: 'Hall',
+        category: 'Music',
+        dateTime: new Date('2027-07-01T18:00:00.000Z'),
+        ticketPrice: 40,
+        totalCapacity: 100,
+        availableSeats: 100,
+      }),
+    ).rejects.toBe(unrelatedAdapterP2002);
+  });
+
+  it('maps Prisma 7 adapter-pg P2020 with SQLSTATE 22003 to ConflictError and propagates non-22003 P2020 errors', async () => {
+    const rowId = makeEventRow().id;
+    const p2020Overflow = new Prisma.PrismaClientKnownRequestError(
+      'Value out of range for the type: integer out of range',
+      {
+        code: 'P2020',
+        clientVersion: '7.10.1',
+        meta: {
+          modelName: 'Event',
+          driverAdapterError: {
+            name: 'DriverAdapterError',
+            message: 'ValueOutOfRange',
+            cause: {
+              kind: 'ValueOutOfRange',
+              originalCode: '22003',
+              originalMessage: 'integer out of range',
+            },
+          },
+        },
+      },
+    );
+    const overflowRepo = new PrismaEventRepository({
+      event: { update: vi.fn().mockRejectedValue(p2020Overflow) },
+    } as unknown as PrismaClient);
+    await expect(overflowRepo.addSeats(rowId, 100)).rejects.toThrow(ConflictError);
+
+    const p2020Non22003 = new Prisma.PrismaClientKnownRequestError('Value out of range', {
+      code: 'P2020',
+      clientVersion: '7.10.1',
+      meta: {
+        modelName: 'Event',
+        driverAdapterError: {
+          name: 'DriverAdapterError',
+          message: 'ValueOutOfRange',
+          cause: {
+            kind: 'ValueOutOfRange',
+            originalCode: '22001',
+            originalMessage: 'value too long',
+          },
+        },
+      },
+    });
+    const nonOverflowRepo = new PrismaEventRepository({
+      event: { update: vi.fn().mockRejectedValue(p2020Non22003) },
+    } as unknown as PrismaClient);
+    await expect(nonOverflowRepo.addSeats(rowId, 10)).rejects.toBe(p2020Non22003);
   });
 
   it('locks the event row with FOR UPDATE inside a transaction before checking bookings and deletes only when count is zero', async () => {

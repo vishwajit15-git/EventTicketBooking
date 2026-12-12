@@ -1,10 +1,17 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../../generated/prisma/client.js';
 
 let prismaInstance: PrismaClient | null = null;
 
-export function getPrismaClient(): PrismaClient {
+export function getPrismaClient(
+  databaseUrl: string | undefined = process.env.DATABASE_URL,
+): PrismaClient {
   if (!prismaInstance) {
-    prismaInstance = new PrismaClient();
+    if (!databaseUrl) {
+      throw new Error('DATABASE_URL is required to initialize PrismaClient.');
+    }
+    const adapter = new PrismaPg({ connectionString: databaseUrl });
+    prismaInstance = new PrismaClient({ adapter });
   }
   return prismaInstance;
 }

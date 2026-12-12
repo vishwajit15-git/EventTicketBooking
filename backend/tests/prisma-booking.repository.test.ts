@@ -1,4 +1,4 @@
-import { Prisma, type PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '../src/generated/prisma/client.js';
 import { describe, expect, it, vi } from 'vitest';
 import { PrismaBookingRepository } from '../src/modules/bookings/prisma-booking.repository.js';
 import type { Clock } from '../src/shared/clock/clock.js';
@@ -257,6 +257,93 @@ describe('PrismaBookingRepository (unit)', () => {
           quantity: 1,
         }),
       ).rejects.toMatchObject({ statusCode: 409, code: 'BOOKING_TOTAL_EXCEEDED' });
+
+      const adapterP2020Overflow = new Prisma.PrismaClientKnownRequestError(
+        'Value out of range for the type: numeric field overflow',
+        {
+          code: 'P2020',
+          clientVersion: '7.10.1',
+          meta: {
+            modelName: 'Booking',
+            driverAdapterError: {
+              name: 'DriverAdapterError',
+              message: 'ValueOutOfRange',
+              cause: {
+                kind: 'ValueOutOfRange',
+                originalCode: '22003',
+                originalMessage: 'numeric field overflow',
+              },
+            },
+          },
+        },
+      );
+      const txAdapterOverflow = {
+        $queryRaw: vi.fn().mockResolvedValue([
+          {
+            id: EVENT_ID,
+            date_time: FUTURE_EVENT_DATE,
+            ticket_price: new Prisma.Decimal('10.00'),
+            available_seats: 50,
+          },
+        ]),
+        event: { update: vi.fn().mockResolvedValue({}) },
+        booking: { create: vi.fn().mockRejectedValue(adapterP2020Overflow) },
+      };
+      const prismaAdapterOverflow = {
+        $transaction: vi.fn(async (cb: (client: typeof txAdapterOverflow) => Promise<unknown>) =>
+          cb(txAdapterOverflow),
+        ),
+      } as unknown as PrismaClient;
+
+      await expect(
+        new PrismaBookingRepository(prismaAdapterOverflow, makeClockMock()).createBookingAtomic({
+          userId: USER_ID,
+          eventId: EVENT_ID,
+          quantity: 1,
+        }),
+      ).rejects.toMatchObject({ statusCode: 409, code: 'BOOKING_TOTAL_EXCEEDED' });
+
+      const adapterP2020Non22003 = new Prisma.PrismaClientKnownRequestError('Value out of range', {
+        code: 'P2020',
+        clientVersion: '7.10.1',
+        meta: {
+          modelName: 'Booking',
+          driverAdapterError: {
+            name: 'DriverAdapterError',
+            message: 'ValueOutOfRange',
+            cause: {
+              kind: 'ValueOutOfRange',
+              originalCode: '22001',
+              originalMessage: 'value too long',
+            },
+          },
+        },
+      });
+      const txNon22003 = {
+        $queryRaw: vi.fn().mockResolvedValue([
+          {
+            id: EVENT_ID,
+            date_time: FUTURE_EVENT_DATE,
+            ticket_price: new Prisma.Decimal('10.00'),
+            available_seats: 50,
+          },
+        ]),
+        event: { update: vi.fn().mockResolvedValue({}) },
+        booking: { create: vi.fn().mockRejectedValue(adapterP2020Non22003) },
+      };
+      const prismaNon22003 = {
+        $transaction: vi.fn(async (cb: (client: typeof txNon22003) => Promise<unknown>) =>
+          cb(txNon22003),
+        ),
+      } as unknown as PrismaClient;
+
+      await expect(
+        new PrismaBookingRepository(prismaNon22003, makeClockMock()).createBookingAtomic({
+          userId: USER_ID,
+          eventId: EVENT_ID,
+          quantity: 1,
+        }),
+      ).rejects.toBe(adapterP2020Non22003);
 
       const unrelatedUnknown = new Prisma.PrismaClientUnknownRequestError(
         'ConnectorError(ConnectorError { kind: QueryError(PostgresError { code: "42P01", message: "relation does not exist" }) })',

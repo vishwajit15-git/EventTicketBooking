@@ -1,5 +1,6 @@
-import { Prisma, type PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '../../generated/prisma/client.js';
 import type { Clock } from '../../shared/clock/clock.js';
+import { isSqlState22003Overflow } from '../../shared/db/prisma-errors.js';
 import { ConflictError, ForbiddenError, NotFoundError } from '../../shared/errors/app-error.js';
 import { calculateBookingTotal, type BookingStatus } from './booking.domain.js';
 import type {
@@ -45,11 +46,7 @@ function isRecordNotFoundError(err: unknown): boolean {
 }
 
 function isNumericOverflowError(err: unknown): boolean {
-  return (
-    err instanceof Prisma.PrismaClientUnknownRequestError &&
-    err.message.includes('code: "22003"') &&
-    (err.message.includes('numeric field overflow') || err.message.includes('integer out of range'))
-  );
+  return isSqlState22003Overflow(err);
 }
 
 export class PrismaBookingRepository implements BookingRepository {

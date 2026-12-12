@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../src/generated/prisma/client.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { PrismaEventRepository } from '../src/modules/events/prisma-event.repository.js';
 import { ConflictError, NotFoundError } from '../src/shared/errors/app-error.js';

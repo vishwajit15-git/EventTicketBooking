@@ -1,4 +1,5 @@
-import { Prisma, type PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '../../generated/prisma/client.js';
+import { matchesUniqueConstraintTarget } from '../../shared/db/prisma-errors.js';
 import { ConflictError } from '../../shared/errors/app-error.js';
 import { normalizeEmail, type UserRole } from './user.domain.js';
 import type { CreateUserInput, UserRecord, UserRepository } from './user.repository.js';
@@ -16,23 +17,7 @@ interface RawUserRow {
 const EMAIL_UNIQUE_TARGETS = new Set(['lower(btrim(email::text))', 'idx_users_email_normalized']);
 
 function isEmailUniqueViolation(err: Prisma.PrismaClientKnownRequestError): boolean {
-  if (err.code !== 'P2002') {
-    return false;
-  }
-
-  const target = err.meta?.['target'];
-  if (Array.isArray(target)) {
-    return (
-      target.length === 1 &&
-      typeof target[0] === 'string' &&
-      EMAIL_UNIQUE_TARGETS.has(target[0].toLowerCase())
-    );
-  }
-  if (typeof target === 'string') {
-    return EMAIL_UNIQUE_TARGETS.has(target.toLowerCase());
-  }
-
-  return false;
+  return matchesUniqueConstraintTarget(err, EMAIL_UNIQUE_TARGETS);
 }
 
 export class PrismaUserRepository implements UserRepository {

@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../src/generated/prisma/client.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { PrismaBookingRepository } from '../src/modules/bookings/prisma-booking.repository.js';
 import { PrismaEventRepository } from '../src/modules/events/prisma-event.repository.js';

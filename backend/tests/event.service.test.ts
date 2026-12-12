@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../src/generated/prisma/client.js';
 import { describe, expect, it, vi } from 'vitest';
 import type { EventRecord, EventRepository } from '../src/modules/events/event.repository.js';
 import { EventService } from '../src/modules/events/event.service.js';

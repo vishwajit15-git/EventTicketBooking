@@ -1,6 +1,7 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
 import dotenv from 'dotenv';
 import path from 'node:path';
+import { PrismaClient } from '../../src/generated/prisma/client.js';
 
 const REQUIRED_TEST_DB_NAME = 'event_booking_test';
 
@@ -34,13 +35,8 @@ export function getTestDatabaseUrl(): string {
 }
 
 export function createTestPrismaClient(): PrismaClient {
-  return new PrismaClient({
-    datasources: {
-      db: {
-        url: getTestDatabaseUrl(),
-      },
-    },
-  });
+  const adapter = new PrismaPg({ connectionString: getTestDatabaseUrl() });
+  return new PrismaClient({ adapter });
 }
 
 export async function resetTestDatabase(prisma: PrismaClient): Promise<void> {

@@ -1,6 +1,9 @@
 # Dependencies
 node_modules/
 
+# Generated Prisma Client
+backend/src/generated/
+
 # Build outputs
 dist/
 build/
