@@ -3,9 +3,11 @@ import { AdminRoute } from './auth/AdminRoute.js';
 import { AuthProvider } from './auth/AuthContext.js';
 import { ProtectedRoute } from './auth/ProtectedRoute.js';
 import { AppShell } from './components/layout/AppShell.js';
+import { BookingConfirmationPage } from './pages/BookingConfirmationPage.js';
 import { EventDetailPage } from './pages/EventDetailPage.js';
 import { EventsListPage } from './pages/EventsListPage.js';
 import { LoginPage } from './pages/LoginPage.js';
+import { MyBookingsPage } from './pages/MyBookingsPage.js';
 import { RegisterPage } from './pages/RegisterPage.js';
 
 function PlaceholderPage({ title, subtitle }: { title: string; subtitle: string }) {
@@ -30,10 +32,7 @@ export function AppRoutes() {
           path="/my-bookings"
           element={
             <ProtectedRoute>
-              <PlaceholderPage
-                title="My Bookings"
-                subtitle="Booking history and cancellation will be implemented in Phase 7.4."
-              />
+              <MyBookingsPage />
             </ProtectedRoute>
           }
         />
@@ -41,10 +40,7 @@ export function AppRoutes() {
           path="/bookings/:id/confirmation"
           element={
             <ProtectedRoute>
-              <PlaceholderPage
-                title="Booking Confirmation"
-                subtitle="Booking confirmation details will be implemented in Phase 7.4."
-              />
+              <BookingConfirmationPage />
             </ProtectedRoute>
           }
         />

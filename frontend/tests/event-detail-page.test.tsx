@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SESSION_TOKEN_KEY } from '../src/auth/auth-storage.js';
 import { AuthProvider } from '../src/auth/AuthContext.js';
@@ -136,9 +136,8 @@ describe('EventDetailPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Winter Chamber Concert' }),
     ).toBeInTheDocument();
-    expect(
-      await screen.findByText(/ticket booking opens in the next release/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByLabelText(/ticket quantity/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /review booking/i })).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/bookings'))).toBe(false);
   });
 
@@ -179,5 +178,58 @@ describe('EventDetailPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Winter Chamber Concert' }),
     ).toBeInTheDocument();
+  });
+
+  it('clears previous event state while loading a different event route', async () => {
+    const secondEventId = '44444444-4444-4444-8444-444444444444';
+    let resolveSecondEvent!: (res: Response) => void;
+    const secondEventPromise = new Promise<Response>((resolve) => {
+      resolveSecondEvent = resolve;
+    });
+
+    const fetchMock = vi.fn((url: string) => {
+      if (url.endsWith(`/events/${secondEventId}`)) {
+        return secondEventPromise;
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ data: AVAILABLE_EVENT }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <MemoryRouter initialEntries={[`/events/${EVENT_ID}`]}>
+        <AuthProvider>
+          <Link to={`/events/${secondEventId}`}>Next Event</Link>
+          <Routes>
+            <Route path="/events/:id" element={<EventDetailPage />} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'Winter Chamber Concert' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Next Event' }));
+    expect(screen.getByText(/loading event details/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Winter Chamber Concert' }),
+    ).not.toBeInTheDocument();
+
+    resolveSecondEvent(
+      new Response(
+        JSON.stringify({
+          data: { ...AVAILABLE_EVENT, id: secondEventId, name: 'Spring Gala' },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Spring Gala' })).toBeInTheDocument();
   });
 });

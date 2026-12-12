@@ -80,26 +80,75 @@ describe('Routing and auth guards', () => {
   });
 
   it('allows USER on /my-bookings and /bookings/:id/confirmation but denies /admin/* routes', async () => {
+    const bookingId = '22222222-2222-4222-8222-222222222222';
     sessionStorage.setItem(SESSION_TOKEN_KEY, 'user-jwt');
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockImplementation(() =>
-        Promise.resolve(
+      vi.fn().mockImplementation((url: string) => {
+        if (url.endsWith(`/bookings/${bookingId}`)) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                data: {
+                  id: bookingId,
+                  userId: 'u1',
+                  eventId: '11111111-1111-4111-8111-111111111111',
+                  quantity: 1,
+                  ticketPriceAtBooking: 500,
+                  totalPrice: 500,
+                  status: 'CONFIRMED',
+                  bookedAt: '2026-12-10T10:00:00.000Z',
+                  cancelledAt: null,
+                  updatedAt: '2026-12-10T10:00:00.000Z',
+                  canCancel: true,
+                  event: {
+                    id: '11111111-1111-4111-8111-111111111111',
+                    eventCode: 'CONCERT-01',
+                    name: 'Winter Chamber Concert',
+                    venue: 'Symphony Hall',
+                    category: 'Music',
+                    dateTime: '2026-12-20T19:30:00.000Z',
+                  },
+                },
+              }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } },
+            ),
+          );
+        }
+        if (url.includes('/bookings')) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                data: [],
+                meta: { page: 1, limit: 20, total: 0, totalPages: 0 },
+              }),
+              { status: 200, headers: { 'Content-Type': 'application/json' } },
+            ),
+          );
+        }
+        return Promise.resolve(
           new Response(
             JSON.stringify({
               user: { id: 'u1', name: 'Alice', email: 'alice@example.com', role: 'USER' },
             }),
             { status: 200, headers: { 'Content-Type': 'application/json' } },
           ),
-        ),
-      ),
+        );
+      }),
     );
 
-    const { unmount } = renderAt('/bookings/b-1/confirmation');
+    const { unmount: unmountBookings } = renderAt('/my-bookings');
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /booking confirmation/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /my bookings/i })).toBeInTheDocument();
     });
-    unmount();
+    unmountBookings();
+
+    const { unmount: unmountConfirmation } = renderAt(`/bookings/${bookingId}/confirmation`);
+    await waitFor(() => {
+      expect(screen.getByText(/booking confirmation/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /winter chamber concert/i })).toBeInTheDocument();
+    });
+    unmountConfirmation();
 
     renderAt('/admin/events');
     await waitFor(() => {
