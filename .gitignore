@@ -16,6 +16,10 @@ build/
 
 # Test & coverage outputs
 coverage/
+playwright-report/
+test-results/
+e2e/.run-state.json
+e2e/*.lock
 
 # Logs
 logs/
