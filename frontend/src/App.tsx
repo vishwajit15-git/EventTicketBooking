@@ -3,6 +3,10 @@ import { AdminRoute } from './auth/AdminRoute.js';
 import { AuthProvider } from './auth/AuthContext.js';
 import { ProtectedRoute } from './auth/ProtectedRoute.js';
 import { AppShell } from './components/layout/AppShell.js';
+import { EventDetailPage } from './pages/EventDetailPage.js';
+import { EventsListPage } from './pages/EventsListPage.js';
+import { LoginPage } from './pages/LoginPage.js';
+import { RegisterPage } from './pages/RegisterPage.js';
 
 function PlaceholderPage({ title, subtitle }: { title: string; subtitle: string }) {
   return (
@@ -17,51 +21,11 @@ export function AppRoutes() {
   return (
     <AppShell>
       <Routes>
-        <Route
-          path="/"
-          element={
-            <PlaceholderPage
-              title="Event Ticket Booking System"
-              subtitle="Upcoming events discovery will be implemented in Phase 7.3."
-            />
-          }
-        />
-        <Route
-          path="/events"
-          element={
-            <PlaceholderPage
-              title="Event Ticket Booking System"
-              subtitle="Upcoming events discovery will be implemented in Phase 7.3."
-            />
-          }
-        />
-        <Route
-          path="/events/:id"
-          element={
-            <PlaceholderPage
-              title="Event Details"
-              subtitle="Event details and ticket booking will be implemented in Phase 7.3."
-            />
-          }
-        />
-        <Route
-          path="/login"
-          element={
-            <PlaceholderPage
-              title="Sign In"
-              subtitle="Authentication form will be implemented in Phase 7.3."
-            />
-          }
-        />
-        <Route
-          path="/register"
-          element={
-            <PlaceholderPage
-              title="Register"
-              subtitle="Registration form will be implemented in Phase 7.3."
-            />
-          }
-        />
+        <Route path="/" element={<EventsListPage />} />
+        <Route path="/events" element={<EventsListPage />} />
+        <Route path="/events/:id" element={<EventDetailPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
         <Route
           path="/my-bookings"
           element={
