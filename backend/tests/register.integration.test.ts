@@ -84,6 +84,57 @@ describe('POST /api/v1/auth/register (HTTP + PostgreSQL Integration)', () => {
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
   });
 
+  it('returns structured HTTP 400 VALIDATION_ERROR details with path, message, and code for invalid and unknown fields', async () => {
+    const response = await request(app).post('/api/v1/auth/register').send({
+      name: '   ',
+      email: 'bad-email',
+      password: 'short',
+      unexpectedField: true,
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+    expect(Array.isArray(response.body.error.details)).toBe(true);
+
+    const details = response.body.error.details as Array<Record<string, unknown>>;
+    expect(details.length).toBeGreaterThanOrEqual(4);
+    for (const issue of details) {
+      expect(Object.keys(issue).sort()).toEqual(['code', 'field', 'message', 'path']);
+      expect(typeof issue['code']).toBe('string');
+      expect(typeof issue['field']).toBe('string');
+      expect(typeof issue['message']).toBe('string');
+      expect(Array.isArray(issue['path'])).toBe(true);
+      expect(issue).not.toHaveProperty('pattern');
+      expect(issue).not.toHaveProperty('origin');
+      expect(issue).not.toHaveProperty('format');
+      expect(issue).not.toHaveProperty('expected');
+      expect(issue).not.toHaveProperty('keys');
+    }
+
+    expect(details).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: 'INVALID_VALUE', field: 'name', path: ['name'] }),
+        expect.objectContaining({ code: 'INVALID_FORMAT', field: 'email', path: ['email'] }),
+        expect.objectContaining({ code: 'INVALID_VALUE', field: 'password', path: ['password'] }),
+        expect.objectContaining({
+          code: 'UNRECOGNIZED_FIELD',
+          field: 'unexpectedField',
+          path: [],
+        }),
+      ]),
+    );
+
+    const missingResponse = await request(app).post('/api/v1/auth/register').send({});
+    expect(missingResponse.status).toBe(400);
+    expect(missingResponse.body.error.details).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ code: 'INVALID_TYPE', field: 'name', path: ['name'] }),
+        expect.objectContaining({ code: 'INVALID_TYPE', field: 'email', path: ['email'] }),
+        expect.objectContaining({ code: 'INVALID_TYPE', field: 'password', path: ['password'] }),
+      ]),
+    );
+  });
+
   it('returns HTTP 409 CONFLICT for duplicate normalized email', async () => {
     await request(app).post('/api/v1/auth/register').send({
       name: 'Alice',

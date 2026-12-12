@@ -29,8 +29,8 @@ const accessTokenClaimsSchema = z.object({
 const jwtPayloadSchema = z.object({
   sub: z.string().min(1),
   role: z.enum(['USER', 'ADMIN']),
-  iat: z.number().finite(),
-  exp: z.number().finite(),
+  iat: z.number(),
+  exp: z.number(),
 });
 
 /**

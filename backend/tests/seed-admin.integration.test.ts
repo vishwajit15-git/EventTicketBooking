@@ -130,4 +130,35 @@ describe('seedAdmin (PostgreSQL Integration)', () => {
       }),
     ).rejects.toThrow(/ADMIN_SEED_PASSWORD/i);
   });
+
+  it('uses default ADMIN_SEED_NAME when omitted and preserves required-field error messages', async () => {
+    await expect(
+      seedAdmin({
+        prisma,
+        passwordHasher,
+        env: {},
+        log: vi.fn(),
+      }),
+    ).rejects.toThrow(/ADMIN_SEED_EMAIL is required/);
+
+    await expect(
+      seedAdmin({
+        prisma,
+        passwordHasher,
+        env: { ADMIN_SEED_EMAIL: 'admin@example.com' },
+        log: vi.fn(),
+      }),
+    ).rejects.toThrow(/ADMIN_SEED_PASSWORD is required/);
+
+    const result = await seedAdmin({
+      prisma,
+      passwordHasher,
+      env: {
+        ADMIN_SEED_EMAIL: 'default-name@example.com',
+        ADMIN_SEED_PASSWORD: 'StrongPassword123!',
+      },
+      log: vi.fn(),
+    });
+    expect(result.user.name).toBe('System Administrator');
+  });
 });

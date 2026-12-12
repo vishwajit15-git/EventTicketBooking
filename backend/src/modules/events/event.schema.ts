@@ -26,17 +26,15 @@ const eventCategorySchema = z
   .min(1, 'category is required')
   .max(100, 'category must be at most 100 characters');
 
-const isoDateTimeWithOffsetSchema = z
-  .string()
+const isoDateTimeWithOffsetSchema = z.iso
   .datetime({
     offset: true,
-    message: 'dateTime must be a valid ISO-8601 datetime with an explicit timezone',
+    error: 'dateTime must be a valid ISO-8601 datetime with an explicit timezone',
   })
   .transform((value) => new Date(value));
 
 const ticketPriceSchema = z
-  .number()
-  .finite('ticketPrice must be a finite number')
+  .number('ticketPrice must be a finite number')
   .min(0, 'ticketPrice must be non-negative')
   .refine(
     (value) => Number(value.toFixed(2)) === value,
@@ -83,7 +81,7 @@ export const addSeatsSchema = z
 
 export const eventIdParamSchema = z
   .object({
-    id: z.string().uuid('Invalid event ID format'),
+    id: z.uuid('Invalid event ID format'),
   })
   .strict();
 
@@ -94,8 +92,8 @@ const baseListEventsQuerySchema = z
     category: z.string().trim().min(1).optional(),
     startDate: isoDateTimeWithOffsetSchema.optional(),
     endDate: isoDateTimeWithOffsetSchema.optional(),
-    minPrice: z.coerce.number().finite().min(0).optional(),
-    maxPrice: z.coerce.number().finite().min(0).optional(),
+    minPrice: z.coerce.number().min(0).optional(),
+    maxPrice: z.coerce.number().min(0).optional(),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),
   })
@@ -103,7 +101,7 @@ const baseListEventsQuerySchema = z
   .superRefine((data, ctx) => {
     if (data.startDate && data.endDate && data.startDate.getTime() > data.endDate.getTime()) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'startDate must be less than or equal to endDate',
         path: ['startDate'],
       });
@@ -115,7 +113,7 @@ const baseListEventsQuerySchema = z
       data.minPrice > data.maxPrice
     ) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'minPrice must be less than or equal to maxPrice',
         path: ['minPrice'],
       });

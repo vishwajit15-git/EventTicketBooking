@@ -64,6 +64,24 @@ describe('booking.schema', () => {
       expect(bookingIdParamSchema.safeParse({ id: VALID_EVENT_ID }).success).toBe(true);
       expect(bookingIdParamSchema.safeParse({ id: 'invalid-uuid' }).success).toBe(false);
     });
+
+    it('accepts valid RFC-4122 UUIDs and rejects malformed or unhyphenated UUIDs', () => {
+      expect(
+        bookingIdParamSchema.safeParse({ id: '550e8400-e29b-41d4-a716-446655440000' }).success,
+      ).toBe(true);
+      expect(
+        bookingIdParamSchema.safeParse({ id: '11111111-1111-4111-8111-11111111111' }).success,
+      ).toBe(false);
+      expect(
+        bookingIdParamSchema.safeParse({ id: '11111111111141118111111111111111' }).success,
+      ).toBe(false);
+    });
+
+    it('rejects non-RFC-4122 UUID version/variant (expected Zod 4 stricter UUID validation)', () => {
+      expect(
+        bookingIdParamSchema.safeParse({ id: '550e8400-e29b-01d4-a716-446655440000' }).success,
+      ).toBe(false);
+    });
   });
 
   describe('listBookingsQuerySchema', () => {

@@ -1,6 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { z } from 'zod';
-import { ValidationError } from '../../shared/errors/app-error.js';
+import { parseWithSchema } from '../../shared/validation/parse-with-schema.js';
 import {
   addSeatsSchema,
   adminListEventsQuerySchema,
@@ -10,14 +9,6 @@ import {
   updateEventSchema,
 } from './event.schema.js';
 import type { EventService } from './event.service.js';
-
-function parseWithSchema<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, value: unknown): T {
-  const parsed = schema.safeParse(value);
-  if (!parsed.success) {
-    throw new ValidationError('Request validation failed.', parsed.error.issues);
-  }
-  return parsed.data;
-}
 
 export function createEventController(eventService: EventService) {
   return {

@@ -5,7 +5,7 @@ const emailSchema = z
   .string()
   .trim()
   .max(255, 'Email must be at most 255 characters')
-  .email('Invalid email format')
+  .pipe(z.email('Invalid email format'))
   .transform(normalizeEmail);
 
 export const registerSchema = z

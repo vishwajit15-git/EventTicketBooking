@@ -10,7 +10,7 @@ export interface AuthenticateDeps {
   userRepository: UserRepository;
 }
 
-const uuidSchema = z.string().uuid();
+const uuidSchema = z.uuid();
 
 function extractBearerToken(authorizationHeader: string | undefined): string | null {
   if (!authorizationHeader) {

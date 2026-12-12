@@ -121,6 +121,47 @@ describe('event.schema', () => {
       ).toBe(true);
     });
 
+    it('rejects string, NaN, and Infinity ticketPrice with distinct finite-number error from negative and decimal errors', () => {
+      for (const invalidTypePrice of [
+        '75.50',
+        Number.NaN,
+        Number.POSITIVE_INFINITY,
+        Number.NEGATIVE_INFINITY,
+      ]) {
+        const result = createEventSchema.safeParse({
+          ...VALID_CREATE_PAYLOAD,
+          ticketPrice: invalidTypePrice,
+        });
+        expect(result.success).toBe(false);
+        if (!result.success) {
+          expect(result.error.issues[0]?.code).toBe('invalid_type');
+          expect(result.error.issues[0]?.message).toBe('ticketPrice must be a finite number');
+        }
+      }
+
+      const negativeResult = createEventSchema.safeParse({
+        ...VALID_CREATE_PAYLOAD,
+        ticketPrice: -0.01,
+      });
+      expect(negativeResult.success).toBe(false);
+      if (!negativeResult.success) {
+        expect(negativeResult.error.issues[0]?.code).toBe('too_small');
+        expect(negativeResult.error.issues[0]?.message).toBe('ticketPrice must be non-negative');
+      }
+
+      const precisionResult = createEventSchema.safeParse({
+        ...VALID_CREATE_PAYLOAD,
+        ticketPrice: 12.345,
+      });
+      expect(precisionResult.success).toBe(false);
+      if (!precisionResult.success) {
+        expect(precisionResult.error.issues[0]?.code).toBe('custom');
+        expect(precisionResult.error.issues[0]?.message).toBe(
+          'ticketPrice must have at most 2 decimal places',
+        );
+      }
+    });
+
     it('rejects invalid or fractional availableSeats', () => {
       expect(
         createEventSchema.safeParse({ ...VALID_CREATE_PAYLOAD, availableSeats: -1 }).success,
@@ -139,6 +180,29 @@ describe('event.schema', () => {
       ).toBe(false);
       expect(
         createEventSchema.safeParse({ ...VALID_CREATE_PAYLOAD, extraField: 'nope' }).success,
+      ).toBe(false);
+    });
+
+    it('accepts explicit timezone offsets and preserves omitted vs null description', () => {
+      const payloadWithoutDesc = {
+        ...VALID_CREATE_PAYLOAD,
+        dateTime: '2027-09-01T19:30:00+05:30',
+      } as Record<string, unknown>;
+      delete payloadWithoutDesc.description;
+
+      const withOffset = createEventSchema.parse(payloadWithoutDesc);
+      expect(withOffset.dateTime.toISOString()).toBe('2027-09-01T14:00:00.000Z');
+      expect(withOffset.description).toBeUndefined();
+
+      const withNullDesc = createEventSchema.parse({
+        ...VALID_CREATE_PAYLOAD,
+        description: null,
+      });
+      expect(withNullDesc.description).toBeNull();
+
+      expect(
+        createEventSchema.safeParse({ ...VALID_CREATE_PAYLOAD, dateTime: '2027-09-01T19:30:00' })
+          .success,
       ).toBe(false);
     });
   });

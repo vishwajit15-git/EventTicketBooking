@@ -25,13 +25,17 @@ export interface SeedAdminResult {
 
 const seedEnvSchema = z.object({
   ADMIN_SEED_EMAIL: z
-    .string({ required_error: 'ADMIN_SEED_EMAIL is required' })
+    .string({
+      error: (iss) => (iss.input === undefined ? 'ADMIN_SEED_EMAIL is required' : undefined),
+    })
     .trim()
     .max(255, 'ADMIN_SEED_EMAIL must be at most 255 characters')
-    .email('ADMIN_SEED_EMAIL must be a valid email address')
+    .pipe(z.email('ADMIN_SEED_EMAIL must be a valid email address'))
     .transform(normalizeEmail),
   ADMIN_SEED_PASSWORD: z
-    .string({ required_error: 'ADMIN_SEED_PASSWORD is required' })
+    .string({
+      error: (iss) => (iss.input === undefined ? 'ADMIN_SEED_PASSWORD is required' : undefined),
+    })
     .min(8, 'ADMIN_SEED_PASSWORD must be at least 8 characters')
     .max(128, 'ADMIN_SEED_PASSWORD must be at most 128 characters'),
   ADMIN_SEED_NAME: z.string().trim().min(1).max(120).optional().default('System Administrator'),

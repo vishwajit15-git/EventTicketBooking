@@ -3,7 +3,7 @@ import { MAX_BOOKING_QUANTITY } from './booking.domain.js';
 
 export const createBookingSchema = z
   .object({
-    eventId: z.string().uuid('Invalid event ID format'),
+    eventId: z.uuid('Invalid event ID format'),
     quantity: z
       .number()
       .int('quantity must be an integer')
@@ -14,7 +14,7 @@ export const createBookingSchema = z
 
 export const bookingIdParamSchema = z
   .object({
-    id: z.string().uuid('Invalid booking ID format'),
+    id: z.uuid('Invalid booking ID format'),
   })
   .strict();
 

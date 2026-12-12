@@ -1,22 +1,14 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { z } from 'zod';
-import { UnauthorizedError, ValidationError } from '../../shared/errors/app-error.js';
+import { UnauthorizedError } from '../../shared/errors/app-error.js';
+import { parseWithSchema } from '../../shared/validation/parse-with-schema.js';
 import { loginSchema, registerSchema } from './auth.schema.js';
 import type { AuthService } from './auth.service.js';
-
-function parseBody<T>(schema: z.ZodType<T>, body: unknown): T {
-  const parsed = schema.safeParse(body);
-  if (!parsed.success) {
-    throw new ValidationError('Request validation failed.', parsed.error.issues);
-  }
-  return parsed.data;
-}
 
 export function createAuthController(authService: AuthService) {
   return {
     register: async (req: Request, res: Response, next: NextFunction): Promise<void> => {
       try {
-        const input = parseBody(registerSchema, req.body);
+        const input = parseWithSchema(registerSchema, req.body);
         const result = await authService.register(input);
         res.status(201).json(result);
       } catch (err) {
@@ -26,7 +18,7 @@ export function createAuthController(authService: AuthService) {
 
     login: async (req: Request, res: Response, next: NextFunction): Promise<void> => {
       try {
-        const input = parseBody(loginSchema, req.body);
+        const input = parseWithSchema(loginSchema, req.body);
         const result = await authService.login(input);
         res.status(200).json(result);
       } catch (err) {
