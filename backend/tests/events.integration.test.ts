@@ -223,6 +223,56 @@ describe('Events HTTP API (Express + PostgreSQL Integration)', () => {
       expect(missingRes.status).toBe(404);
       expect(missingRes.body.error.code).toBe('NOT_FOUND');
     });
+
+    it('treats SQL-injection-like filter values in name, venue, and category as literal strings without errors or data leakage', async () => {
+      await prisma.event.createMany({
+        data: [
+          {
+            eventCode: 'SQLI-01',
+            name: 'Jazz Evening',
+            venue: 'Blue Note',
+            category: 'Music',
+            dateTime: new Date('2027-06-01T19:00:00.000Z'),
+            ticketPrice: new Prisma.Decimal('40.00'),
+            totalCapacity: 50,
+            availableSeats: 50,
+          },
+          {
+            eventCode: 'SQLI-02',
+            name: 'Rock Night',
+            venue: 'Grand Hall',
+            category: 'Concert',
+            dateTime: new Date('2027-06-02T19:00:00.000Z'),
+            ticketPrice: new Prisma.Decimal('60.00'),
+            totalCapacity: 80,
+            availableSeats: 80,
+          },
+        ],
+      });
+
+      const [nameRes, venueRes, categoryRes] = await Promise.all([
+        request(app).get('/api/v1/events').query({ name: "' OR '1'='1" }),
+        request(app).get('/api/v1/events').query({ venue: "%' OR 1=1 --" }),
+        request(app).get('/api/v1/events').query({ category: "'; DELETE FROM events; --" }),
+      ]);
+
+      for (const res of [nameRes, venueRes, categoryRes]) {
+        expect(res.status).toBe(200);
+        expect(res.body.data).toEqual([]);
+        expect(res.body.meta.total).toBe(0);
+      }
+
+      expect(await prisma.event.count()).toBe(2);
+      const remaining = await prisma.event.findMany({
+        where: { eventCode: { in: ['SQLI-01', 'SQLI-02'] } },
+      });
+      expect(remaining).toHaveLength(2);
+
+      const normalRes = await request(app).get('/api/v1/events').query({ name: 'Jazz' });
+      expect(normalRes.status).toBe(200);
+      expect(normalRes.body.data).toHaveLength(1);
+      expect(normalRes.body.data[0].eventCode).toBe('SQLI-01');
+    });
   });
 
   describe('Admin endpoints & RBAC', () => {

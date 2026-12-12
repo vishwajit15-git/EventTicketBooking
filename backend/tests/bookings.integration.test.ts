@@ -419,4 +419,84 @@ describe('Bookings HTTP API (Express + PostgreSQL Integration)', () => {
     expect(page2Res.body.data[0].canCancel).toBe(false);
     expect(page2Res.body.data[0].event.eventCode).toBe('EVT-PAST-HIST');
   });
+
+  it('serializes concurrent HTTP POST /api/v1/bookings requests for the last seat without overselling', async () => {
+    const userA = await seedUserAndToken('race-a@example.com', 'USER');
+    const userB = await seedUserAndToken('race-b@example.com', 'USER');
+    const event = await seedEvent({
+      eventCode: 'EVT-HTTP-RACE',
+      totalCapacity: 1,
+      availableSeats: 1,
+    });
+
+    const [resA, resB] = await Promise.all([
+      request(app)
+        .post('/api/v1/bookings')
+        .set('Authorization', `Bearer ${userA.token}`)
+        .send({ eventId: event.id, quantity: 1 }),
+      request(app)
+        .post('/api/v1/bookings')
+        .set('Authorization', `Bearer ${userB.token}`)
+        .send({ eventId: event.id, quantity: 1 }),
+    ]);
+
+    const responses = [resA, resB];
+    const successes = responses.filter((r) => r.status === 201);
+    const conflicts = responses.filter((r) => r.status === 409);
+
+    expect(successes).toHaveLength(1);
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0]?.body.error.code).toBe('INSUFFICIENT_SEATS');
+
+    const bookings = await prisma.booking.findMany({ where: { eventId: event.id } });
+    expect(bookings).toHaveLength(1);
+    expect([userA.userId, userB.userId]).toContain(bookings[0]?.userId);
+    expect(bookings[0]?.status).toBe('CONFIRMED');
+
+    const updatedEvent = await prisma.event.findUnique({ where: { id: event.id } });
+    expect(updatedEvent?.availableSeats).toBe(0);
+    expect(updatedEvent?.totalCapacity).toBe(1);
+  });
+
+  it('serializes concurrent HTTP POST /api/v1/bookings/:id/cancel requests and restores seats exactly once', async () => {
+    const buyer = await seedUserAndToken('cancel-race@example.com', 'USER');
+    const event = await seedEvent({
+      eventCode: 'EVT-CANCEL-RACE',
+      totalCapacity: 5,
+      availableSeats: 5,
+    });
+
+    const createRes = await request(app)
+      .post('/api/v1/bookings')
+      .set('Authorization', `Bearer ${buyer.token}`)
+      .send({ eventId: event.id, quantity: 2 });
+    expect(createRes.status).toBe(201);
+    const bookingId = createRes.body.data.id as string;
+
+    const [cancelA, cancelB] = await Promise.all([
+      request(app)
+        .post(`/api/v1/bookings/${bookingId}/cancel`)
+        .set('Authorization', `Bearer ${buyer.token}`),
+      request(app)
+        .post(`/api/v1/bookings/${bookingId}/cancel`)
+        .set('Authorization', `Bearer ${buyer.token}`),
+    ]);
+
+    const responses = [cancelA, cancelB];
+    const successes = responses.filter((r) => r.status === 200);
+    const conflicts = responses.filter((r) => r.status === 409);
+
+    expect(successes).toHaveLength(1);
+    expect(conflicts).toHaveLength(1);
+    expect(successes[0]?.body.data.status).toBe('CANCELLED');
+    expect(successes[0]?.body.data.canCancel).toBe(false);
+    expect(conflicts[0]?.body.error.code).toBe('BOOKING_ALREADY_CANCELLED');
+
+    const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
+    expect(booking?.status).toBe('CANCELLED');
+
+    const updatedEvent = await prisma.event.findUnique({ where: { id: event.id } });
+    expect(updatedEvent?.availableSeats).toBe(5);
+    expect(updatedEvent?.totalCapacity).toBe(5);
+  });
 });
