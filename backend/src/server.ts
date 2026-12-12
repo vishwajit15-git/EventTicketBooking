@@ -4,7 +4,9 @@ import { parseEnv } from './config/env.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { PrismaUserRepository } from './modules/users/prisma-user.repository.js';
 import { checkDatabaseHealth, disconnectDatabase, getPrismaClient } from './shared/db/prisma.js';
+import { createLoginRateLimiter } from './shared/middleware/rate-limit.js';
 import { Argon2PasswordHasher } from './shared/security/password-hasher.js';
+import { JwtTokenService } from './shared/security/token-service.js';
 
 async function main(): Promise<void> {
   const env = parseEnv();
@@ -22,12 +24,20 @@ async function main(): Promise<void> {
 
   const userRepository = new PrismaUserRepository(prisma);
   const passwordHasher = new Argon2PasswordHasher();
-  const authService = new AuthService({ userRepository, passwordHasher });
+  const tokenService = new JwtTokenService({
+    secret: env.JWT_SECRET,
+    expiresIn: env.JWT_EXPIRES_IN,
+    issuer: env.JWT_ISSUER,
+    audience: env.JWT_AUDIENCE,
+  });
+  const authService = new AuthService({ userRepository, passwordHasher, tokenService });
+  const loginRateLimiter = createLoginRateLimiter();
 
   const app = createApp({
     corsOrigins,
     checkDbHealth: () => checkDatabaseHealth(prisma),
     authService,
+    loginRateLimiter,
   });
 
   const server = app.listen(env.PORT, () => {

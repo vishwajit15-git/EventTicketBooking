@@ -3,19 +3,28 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { AuthService } from '../src/modules/auth/auth.service.js';
 import { PrismaUserRepository } from '../src/modules/users/prisma-user.repository.js';
+import { createLoginRateLimiter } from '../src/shared/middleware/rate-limit.js';
 import { Argon2PasswordHasher } from '../src/shared/security/password-hasher.js';
+import { JwtTokenService } from '../src/shared/security/token-service.js';
 import { createTestPrismaClient, resetTestDatabase } from './helpers/test-db.js';
 
 describe('POST /api/v1/auth/register (HTTP + PostgreSQL Integration)', () => {
   const prisma = createTestPrismaClient();
   const userRepository = new PrismaUserRepository(prisma);
   const passwordHasher = new Argon2PasswordHasher();
-  const authService = new AuthService({ userRepository, passwordHasher });
+  const tokenService = new JwtTokenService({
+    secret: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+    expiresIn: '1h',
+    issuer: 'event-ticket-booking-api',
+    audience: 'event-ticket-booking-client',
+  });
+  const authService = new AuthService({ userRepository, passwordHasher, tokenService });
 
   const app = createApp({
     corsOrigins: ['http://localhost:5173'],
     checkDbHealth: () => Promise.resolve(true),
     authService,
+    loginRateLimiter: createLoginRateLimiter({ skip: () => true }),
   });
 
   beforeAll(async () => {

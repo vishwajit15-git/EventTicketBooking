@@ -3,6 +3,7 @@ import { AuthService } from '../src/modules/auth/auth.service.js';
 import type { UserRecord, UserRepository } from '../src/modules/users/user.repository.js';
 import { ConflictError } from '../src/shared/errors/app-error.js';
 import type { PasswordHasher } from '../src/shared/security/password-hasher.js';
+import type { TokenService } from '../src/shared/security/token-service.js';
 
 describe('AuthService.register', () => {
   function makeDeps() {
@@ -29,10 +30,16 @@ describe('AuthService.register', () => {
       verifyOrDummy: vi.fn().mockResolvedValue(false),
     };
 
+    const tokenService: TokenService = {
+      sign: vi.fn(),
+      verify: vi.fn(),
+    };
+
     return {
       userRepository,
       passwordHasher,
-      service: new AuthService({ userRepository, passwordHasher }),
+      tokenService,
+      service: new AuthService({ userRepository, passwordHasher, tokenService }),
     };
   }
 

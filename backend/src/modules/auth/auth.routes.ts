@@ -1,13 +1,20 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import { createAuthController } from './auth.controller.js';
 import type { AuthService } from './auth.service.js';
 
-export function createAuthRouter(authService: AuthService): Router {
+export function createAuthRouter(
+  authService: AuthService,
+  loginRateLimiter: RequestHandler,
+): Router {
   const router = Router();
   const controller = createAuthController(authService);
 
   router.post('/register', (req, res, next) => {
     void controller.register(req, res, next);
+  });
+
+  router.post('/login', loginRateLimiter, (req, res, next) => {
+    void controller.login(req, res, next);
   });
 
   return router;

@@ -1,5 +1,5 @@
 import cors from 'cors';
-import express, { type Express } from 'express';
+import express, { type Express, type RequestHandler } from 'express';
 import helmet from 'helmet';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import type { AuthService } from './modules/auth/auth.service.js';
@@ -9,12 +9,17 @@ export interface AppDependencies {
   corsOrigins: string[];
   checkDbHealth: () => Promise<boolean>;
   authService?: AuthService;
+  loginRateLimiter?: RequestHandler;
 }
 
 /**
  * Creates the Express application with security headers, CORS, routes, and error handler.
  */
 export function createApp(deps: AppDependencies): Express {
+  if (deps.authService && !deps.loginRateLimiter) {
+    throw new Error('loginRateLimiter is required when authService is provided.');
+  }
+
   const app = express();
 
   app.use(helmet());
@@ -38,8 +43,8 @@ export function createApp(deps: AppDependencies): Express {
     }
   });
 
-  if (deps.authService) {
-    app.use('/api/v1/auth', createAuthRouter(deps.authService));
+  if (deps.authService && deps.loginRateLimiter) {
+    app.use('/api/v1/auth', createAuthRouter(deps.authService, deps.loginRateLimiter));
   }
 
   app.use(errorHandler);
