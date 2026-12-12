@@ -68,10 +68,10 @@
 ### 2.3 Booking & Cancellation Endpoints
 | Method & Route | Purpose | Auth / Role | Request | Success Response | Error Responses |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `POST /api/v1/bookings` | Book tickets for an upcoming event. | Auth (`USER` / `ADMIN`) | `{ eventId, quantity }` (`quantity` integer $\ge 1$) | `201 Created`: `{ data: BookingDTO }` *(includes `ticketPriceAtBooking`, `totalPrice`, `bookedAt`, `status: "CONFIRMED"`)* | `400` invalid quantity/UUID, `401` unauthenticated, `404` event not found, `409` event already started / insufficient seats |
-| `GET /api/v1/bookings/my` | List authenticated user's own bookings. | Auth (`currentUser.id`) | Query: `page?`, `limit?` | `200 OK`: `{ data: BookingWithEventDTO[], meta }` | `401` unauthenticated |
-| `GET /api/v1/bookings/:id` | Get single booking (confirmation view). | Auth + **Owner only** | Param: `id` | `200 OK`: `{ data: BookingWithEventDTO }` | `401`, `403` not owner, `404` not found |
-| `POST /api/v1/bookings/:id/cancel` | Cancel own eligible booking & restore seats. | Auth + **Owner only** | Param: `id` | `200 OK`: `{ data: BookingDTO }` (`status: "CANCELLED"`) | `401`, `403` not owner, `404` not found, `409` already cancelled / event already started |
+| `POST /api/v1/bookings` | Book tickets for an upcoming event. | Auth (`USER` / `ADMIN`) | `{ eventId, quantity }` (`quantity` integer `1..1,000,000`, `.strict()`) | `201 Created`: `{ data: BookingDTO }` *(includes `ticketPriceAtBooking`, `totalPrice`, `bookedAt`, `cancelledAt: null`, `canCancel`, nested `event` summary)* | `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `404 NOT_FOUND`, `409 EVENT_ALREADY_STARTED` / `INSUFFICIENT_SEATS` / `BOOKING_TOTAL_EXCEEDED` |
+| `GET /api/v1/bookings` | List authenticated user's own bookings (`bookedAt DESC, id DESC`, includes past & cancelled). | Auth (`USER` / `ADMIN`, scoped to `currentUser.id`) | Query: `page?` (default `1`), `limit?` (default `20`, max `100`, `.strict()`) | `200 OK`: `{ data: BookingDTO[], meta: { page, limit, total, totalPages } }` | `400 VALIDATION_ERROR`, `401 UNAUTHORIZED` |
+| `GET /api/v1/bookings/:id` | Get single booking (confirmation/detail view). | Auth + **Owner only** (`USER` / `ADMIN`, no cross-user override) | Param: `id` (UUID) | `200 OK`: `{ data: BookingDTO }` | `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 NOT_FOUND` |
+| `POST /api/v1/bookings/:id/cancel` | Cancel own eligible booking & restore seats. | Auth + **Owner only** (`USER` / `ADMIN`, no cross-user override) | Param: `id` (UUID) | `200 OK`: `{ data: BookingDTO }` (`status: "CANCELLED"`, `canCancel: false`) | `400 VALIDATION_ERROR`, `401 UNAUTHORIZED`, `403 FORBIDDEN`, `404 NOT_FOUND`, `409 BOOKING_ALREADY_CANCELLED` / `EVENT_ALREADY_STARTED` |
 
 ### 2.4 Administrator Event Management Endpoints
 | Method & Route | Purpose | Auth / Role | Request | Success Response | Error Responses |

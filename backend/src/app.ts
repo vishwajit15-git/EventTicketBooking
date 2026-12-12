@@ -3,6 +3,8 @@ import express, { type Express, type RequestHandler } from 'express';
 import helmet from 'helmet';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import type { AuthService } from './modules/auth/auth.service.js';
+import { createBookingRouter } from './modules/bookings/booking.routes.js';
+import type { BookingService } from './modules/bookings/booking.service.js';
 import { createAdminEventRouter, createPublicEventRouter } from './modules/events/event.routes.js';
 import type { EventService } from './modules/events/event.service.js';
 import { errorHandler, notFoundHandler } from './shared/errors/app-error.js';
@@ -15,6 +17,7 @@ export interface AppDependencies {
   registerRateLimiter?: RequestHandler;
   authenticate?: RequestHandler;
   eventService?: EventService;
+  bookingService?: BookingService;
 }
 
 const JSON_BODY_LIMIT = '16kb';
@@ -36,6 +39,9 @@ export function createApp(deps: AppDependencies): Express {
   }
   if (deps.eventService && !deps.authenticate) {
     throw new Error('authenticate is required when eventService is provided.');
+  }
+  if (deps.bookingService && !deps.authenticate) {
+    throw new Error('authenticate is required when bookingService is provided.');
   }
 
   const app = express();
@@ -79,6 +85,10 @@ export function createApp(deps: AppDependencies): Express {
   if (deps.eventService && deps.authenticate) {
     app.use('/api/v1/events', createPublicEventRouter(deps.eventService));
     app.use('/api/v1/admin/events', createAdminEventRouter(deps.eventService, deps.authenticate));
+  }
+
+  if (deps.bookingService && deps.authenticate) {
+    app.use('/api/v1/bookings', createBookingRouter(deps.bookingService, deps.authenticate));
   }
 
   app.use(notFoundHandler);

@@ -11,25 +11,29 @@ sequenceDiagram
     API->>API: Verify JWT -> currentUser.id
     API->>App: cancelBooking(bookingId, currentUser.id)
     App->>DB: BEGIN TRANSACTION
-    App->>DB: SELECT booking + event FOR UPDATE WHERE id = bookingId
+    App->>DB: SELECT ... FROM bookings WHERE id = bookingId FOR UPDATE
     alt Booking not found
-        App-->>API: Rollback -> NotFoundError (404)
+        App-->>API: Rollback -> NotFoundError (404 NOT_FOUND)
         API-->>UI: 404 Not Found
     else booking.userId != currentUser.id
-        App-->>API: Rollback -> ForbiddenError (403)
+        App-->>API: Rollback -> ForbiddenError (403 FORBIDDEN)
         API-->>UI: 403 Forbidden
     else booking.status != CONFIRMED
-        App-->>API: Rollback -> ConflictError (409)
+        App-->>API: Rollback -> ConflictError (409 BOOKING_ALREADY_CANCELLED)
         API-->>UI: 409 Already Cancelled
-    else event.dateTime <= clock.now()
-        App-->>API: Rollback -> ConflictError (409)
-        API-->>UI: 409 Event Already Started
-    else Eligible
-        App->>DB: UPDATE bookings SET status = CANCELLED
-        App->>DB: UPDATE events SET available_seats = available_seats + quantity
-        App->>DB: COMMIT TRANSACTION
-        DB-->>App: Updated Booking
-        App-->>API: BookingDTO
-        API-->>UI: 200 OK
-        UI-->>User: Show CANCELLED status & restored availability
+    else Eligible booking locked
+        App->>DB: SELECT ... FROM events WHERE id = booking.eventId FOR UPDATE
+        App->>App: Sample Clock.now() after acquiring locks
+        alt event.dateTime <= now
+            App-->>API: Rollback -> ConflictError (409 EVENT_ALREADY_STARTED)
+            API-->>UI: 409 Event Already Started
+        else Before event start
+            App->>DB: UPDATE bookings SET status = CANCELLED, cancelled_at = now
+            App->>DB: UPDATE events SET available_seats = available_seats + quantity
+            App->>DB: COMMIT TRANSACTION
+            DB-->>App: Updated Booking + Event Summary
+            App-->>API: { data: BookingDTO }
+            API-->>UI: 200 OK
+            UI-->>User: Show CANCELLED status & restored availability
+        end
     end
