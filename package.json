@@ -26,7 +26,9 @@
     "typecheck": "npm --workspace=backend run typecheck && npm --workspace=frontend run typecheck",
     "db:generate": "npm --workspace=backend run db:generate",
     "db:migrate": "npm --workspace=backend run db:migrate",
-    "db:migrate:deploy": "npm --workspace=backend run db:migrate:deploy"
+    "db:migrate:deploy": "npm --workspace=backend run db:migrate:deploy",
+    "perf:seed": "tsx perf/seed-perf.ts",
+    "perf:benchmark": "tsx perf/run-benchmarks.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",
