@@ -9,6 +9,10 @@ import { PrismaEventRepository } from './modules/events/prisma-event.repository.
 import { PrismaUserRepository } from './modules/users/prisma-user.repository.js';
 import { SystemClock } from './shared/clock/clock.js';
 import { checkDatabaseHealth, disconnectDatabase, getPrismaClient } from './shared/db/prisma.js';
+import {
+  ensureDatabaseReadyOrExit,
+  waitForDatabaseReady,
+} from './shared/db/startup-db-check.js';
 import { createGracefulShutdown } from './shared/http/graceful-shutdown.js';
 import { createAuthenticateMiddleware } from './shared/middleware/authenticate.js';
 import {
@@ -22,10 +26,20 @@ async function main(): Promise<void> {
   const env = parseEnv();
   const prisma = getPrismaClient();
 
-  const dbConnected = await checkDatabaseHealth(prisma);
-  if (!dbConnected) {
-    console.error('Failed to connect to PostgreSQL on startup.');
-    process.exit(1);
+  const dbReady = await ensureDatabaseReadyOrExit({
+    waitForDb: () =>
+      waitForDatabaseReady({
+        probe: async () => {
+          await prisma.$queryRaw`SELECT 1`;
+        },
+      }),
+    disconnect: disconnectDatabase,
+    exit: (code) => {
+      process.exit(code);
+    },
+  });
+  if (!dbReady) {
+    return;
   }
 
   const corsOrigins = env.CORS_ORIGIN.split(',')
