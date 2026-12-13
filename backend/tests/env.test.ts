@@ -130,4 +130,32 @@ describe('Environment validation', () => {
     });
     expect(multiProd.CORS_ORIGIN).toBe('https://events.example.com, https://admin.example.com');
   });
+
+  it('defaults TRUST_PROXY to false, accepts bounded hop counts, and rejects unrestricted true', () => {
+    const validDb = 'postgresql://user:pass@localhost:5432/test_db';
+    const validSecret = 'dev-secret-at-least-32-characters-long';
+
+    const defaultEnv = parseEnv({
+      DATABASE_URL: validDb,
+      JWT_SECRET: validSecret,
+    });
+    expect(defaultEnv.TRUST_PROXY).toBe(false);
+
+    const oneHop = parseEnv({
+      DATABASE_URL: validDb,
+      JWT_SECRET: validSecret,
+      TRUST_PROXY: '1',
+    });
+    expect(oneHop.TRUST_PROXY).toBe(1);
+
+    for (const badProxy of ['true', '-1', '11', 'all']) {
+      expect(() =>
+        parseEnv({
+          DATABASE_URL: validDb,
+          JWT_SECRET: validSecret,
+          TRUST_PROXY: badProxy,
+        }),
+      ).toThrow(/TRUST_PROXY/i);
+    }
+  });
 });

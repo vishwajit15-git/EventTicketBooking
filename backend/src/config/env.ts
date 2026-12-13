@@ -81,6 +81,28 @@ const envSchema = z
     JWT_ISSUER: z.string().min(1).default('event-ticket-booking-api'),
     JWT_AUDIENCE: z.string().min(1).default('event-ticket-booking-client'),
     CORS_ORIGIN: z.string().trim().optional(),
+    // Disabled by default. Set to an explicit non-negative hop count (e.g. "1") when behind a trusted reverse proxy.
+    // Never set unrestricted "true" because clients could spoof X-Forwarded-For to bypass IP rate limits.
+    TRUST_PROXY: z
+      .string()
+      .trim()
+      .default('false')
+      .transform((val, ctx): false | number => {
+        if (val === 'false' || val === '0') {
+          return false;
+        }
+        if (/^[1-9]\d*$/.test(val)) {
+          const hops = Number(val);
+          if (hops <= 10) {
+            return hops;
+          }
+        }
+        ctx.addIssue({
+          code: 'custom',
+          message: 'TRUST_PROXY must be "false" or an integer hop count between 1 and 10',
+        });
+        return z.NEVER;
+      }),
   })
   .superRefine((val, ctx) => {
     if (val.NODE_ENV !== 'production') {

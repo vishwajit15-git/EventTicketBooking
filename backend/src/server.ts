@@ -9,6 +9,7 @@ import { PrismaEventRepository } from './modules/events/prisma-event.repository.
 import { PrismaUserRepository } from './modules/users/prisma-user.repository.js';
 import { SystemClock } from './shared/clock/clock.js';
 import { checkDatabaseHealth, disconnectDatabase, getPrismaClient } from './shared/db/prisma.js';
+import { createGracefulShutdown } from './shared/http/graceful-shutdown.js';
 import { createAuthenticateMiddleware } from './shared/middleware/authenticate.js';
 import {
   createLoginRateLimiter,
@@ -52,6 +53,7 @@ async function main(): Promise<void> {
   const app = createApp({
     corsOrigins,
     checkDbHealth: () => checkDatabaseHealth(prisma),
+    trustProxy: env.TRUST_PROXY,
     authService,
     loginRateLimiter,
     registerRateLimiter,
@@ -64,14 +66,20 @@ async function main(): Promise<void> {
     console.log(`API server listening on port ${String(env.PORT)} (${env.NODE_ENV})`);
   });
 
-  const shutdown = (): void => {
-    server.close(() => {
-      void disconnectDatabase().finally(() => process.exit(0));
-    });
-  };
+  const shutdown = createGracefulShutdown({
+    server,
+    disconnect: disconnectDatabase,
+    exit: (code) => {
+      process.exit(code);
+    },
+  });
 
-  process.on('SIGINT', shutdown);
-  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', () => {
+    void shutdown('SIGINT');
+  });
+  process.on('SIGTERM', () => {
+    void shutdown('SIGTERM');
+  });
 }
 
 void main();

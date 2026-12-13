@@ -1,7 +1,9 @@
 import express from 'express';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
+import { Prisma } from '../src/generated/prisma/client.js';
 import { errorHandler, ValidationError } from '../src/shared/errors/app-error.js';
+import { createRequestLogger } from '../src/shared/middleware/request-logger.js';
 
 describe('Express errorHandler middleware', () => {
   function createErrorTestApp(thrower: () => never) {
@@ -111,5 +113,130 @@ describe('Express errorHandler middleware', () => {
     });
     expect(JSON.stringify(response.body)).not.toContain('Internal regex');
     consoleSpy.mockRestore();
+  });
+
+  it('maps verified PostgreSQL/Prisma timeouts to 503 with safe server diagnostics including requestId', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const lockTimeoutErr = new Prisma.PrismaClientKnownRequestError(
+      'canceling statement due to lock timeout on SELECT * FROM events FOR UPDATE',
+      {
+        code: 'P2010',
+        clientVersion: '7.10.1',
+        meta: {
+          driverAdapterError: {
+            cause: { code: '55P03' },
+          },
+        },
+      },
+    );
+
+    const poolTimeoutErr = new Prisma.PrismaClientKnownRequestError(
+      'Timed out fetching a new connection from the connection pool',
+      {
+        code: 'P2024',
+        clientVersion: '7.10.1',
+      },
+    );
+
+    const txTimeoutErr = new Prisma.PrismaClientKnownRequestError(
+      'Transaction API error: Unable to start a transaction in the given time.',
+      {
+        code: 'P2028',
+        clientVersion: '7.10.1',
+      },
+    );
+
+    const transientInitErr = new Prisma.PrismaClientInitializationError(
+      "Can't reach database server at postgresql://secret:pass@db:5432",
+      '7.10.1',
+      'P1001',
+    );
+
+    const cases = [
+      { err: lockTimeoutErr, expectedReason: 'PG_55P03' },
+      { err: poolTimeoutErr, expectedReason: 'PRISMA_P2024' },
+      { err: txTimeoutErr, expectedReason: 'PRISMA_P2028_TIMEOUT' },
+      { err: transientInitErr, expectedReason: 'PRISMA_INIT_P1001' },
+    ];
+
+    for (const { err, expectedReason } of cases) {
+      consoleErrorSpy.mockClear();
+      const app = express();
+      app.use(createRequestLogger({ log: () => {}, generateId: () => 'req-503-id' }));
+      app.get('/test-error', () => {
+        throw err;
+      });
+      app.use(errorHandler);
+
+      const response = await request(app).get('/test-error');
+      expect(response.status).toBe(503);
+      expect(response.headers['x-request-id']).toBe('req-503-id');
+      expect(response.body).toEqual({
+        error: {
+          code: 'SERVICE_UNAVAILABLE',
+          message: 'Database service is currently busy or unavailable. Please try again.',
+        },
+      });
+      expect(JSON.stringify(response.body)).not.toContain('SELECT');
+      expect(JSON.stringify(response.body)).not.toContain('secret:pass');
+
+      expect(consoleErrorSpy).toHaveBeenCalledOnce();
+      const logged = String(consoleErrorSpy.mock.calls[0]?.[0] ?? '');
+      expect(JSON.parse(logged)).toEqual({
+        level: 'error',
+        event: 'database_unavailable',
+        reason: expectedReason,
+        requestId: 'req-503-id',
+      });
+      expect(logged).not.toContain('SELECT');
+      expect(logged).not.toContain('secret:pass');
+    }
+
+    consoleErrorSpy.mockRestore();
+  });
+
+  it('keeps closed-transaction P2028 misuse and permanent P1000 init failures as 500 INTERNAL_SERVER_ERROR', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const closedTxErr = new Prisma.PrismaClientKnownRequestError(
+      'Transaction API error: Transaction already closed: A commit cannot be executed on a closed transaction.',
+      {
+        code: 'P2028',
+        clientVersion: '7.10.1',
+      },
+    );
+
+    const authInitErr = new Prisma.PrismaClientInitializationError(
+      'Authentication failed against database server',
+      '7.10.1',
+      'P1000',
+    );
+
+    const unrelatedP2028TimeoutWordErr = new Prisma.PrismaClientKnownRequestError(
+      'Transaction API error: Invalid timeout option passed by caller',
+      {
+        code: 'P2028',
+        clientVersion: '7.10.1',
+      },
+    );
+
+    for (const err of [closedTxErr, authInitErr, unrelatedP2028TimeoutWordErr]) {
+      consoleErrorSpy.mockClear();
+      const app = createErrorTestApp(() => {
+        throw err;
+      });
+      const response = await request(app).get('/test-error');
+      expect(response.status).toBe(500);
+      expect(response.body).toEqual({
+        error: {
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'An unexpected error occurred.',
+        },
+      });
+      expect(consoleErrorSpy).toHaveBeenCalledOnce();
+    }
+
+    consoleErrorSpy.mockRestore();
   });
 });

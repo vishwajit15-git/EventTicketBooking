@@ -11,6 +11,9 @@ describe('GET /api/v1/health', () => {
 
     const response = await request(app).get('/api/v1/health');
     expect(response.status).toBe(200);
+    expect(response.headers['x-request-id']).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    );
     expect(response.body).toEqual({ status: 'ok', db: 'connected' });
   });
 
@@ -22,6 +25,9 @@ describe('GET /api/v1/health', () => {
 
     const response = await request(app).get('/api/v1/health');
     expect(response.status).toBe(503);
+    expect(response.headers['x-request-id']).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    );
     expect(response.body).toEqual({ status: 'error', db: 'disconnected' });
   });
 });

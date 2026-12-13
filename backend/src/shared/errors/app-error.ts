@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { getDatabaseUnavailableReason } from '../db/prisma-errors.js';
 
 export class AppError extends Error {
   constructor(
@@ -85,12 +86,7 @@ export function notFoundHandler(_req: Request, _res: Response, next: NextFunctio
 /**
  * Central Express error handler returning the standard JSON error envelope.
  */
-export function errorHandler(
-  err: unknown,
-  _req: Request,
-  res: Response,
-  _next: NextFunction,
-): void {
+export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
   if (isMalformedJsonError(err)) {
     res.status(400).json({
       error: {
@@ -117,6 +113,29 @@ export function errorHandler(
         code: err.code,
         message: err.message,
         ...(err.details !== undefined ? { details: err.details } : {}),
+      },
+    });
+    return;
+  }
+
+  const dbUnavailableReason = getDatabaseUnavailableReason(err);
+  if (dbUnavailableReason) {
+    const requestId = (req as Request & { requestId?: string }).requestId;
+    console.error(
+      JSON.stringify({
+        level: 'error',
+        event: 'database_unavailable',
+        reason: dbUnavailableReason,
+        ...(requestId ? { requestId } : {}),
+      }),
+    );
+    const dbErr = new DatabaseUnavailableError(
+      'Database service is currently busy or unavailable. Please try again.',
+    );
+    res.status(dbErr.statusCode).json({
+      error: {
+        code: dbErr.code,
+        message: dbErr.message,
       },
     });
     return;

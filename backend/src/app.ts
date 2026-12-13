@@ -8,10 +8,13 @@ import type { BookingService } from './modules/bookings/booking.service.js';
 import { createAdminEventRouter, createPublicEventRouter } from './modules/events/event.routes.js';
 import type { EventService } from './modules/events/event.service.js';
 import { errorHandler, notFoundHandler } from './shared/errors/app-error.js';
+import { createRequestLogger } from './shared/middleware/request-logger.js';
 
 export interface AppDependencies {
   corsOrigins: string[];
   checkDbHealth: () => Promise<boolean>;
+  trustProxy?: false | number;
+  requestLogger?: RequestHandler;
   authService?: AuthService;
   loginRateLimiter?: RequestHandler;
   registerRateLimiter?: RequestHandler;
@@ -46,6 +49,12 @@ export function createApp(deps: AppDependencies): Express {
 
   const app = express();
 
+  // Keep proxy trust disabled unless explicitly configured with a bounded hop count.
+  if (deps.trustProxy !== undefined && deps.trustProxy !== false) {
+    app.set('trust proxy', deps.trustProxy);
+  }
+
+  app.use(deps.requestLogger ?? createRequestLogger());
   app.use(helmet());
   app.use(
     cors({
