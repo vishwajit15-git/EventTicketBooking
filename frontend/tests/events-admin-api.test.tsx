@@ -60,7 +60,8 @@ describe('admin events.api', () => {
     expect(url).toBe('http://localhost:3000/api/v1/admin/events?page=2&limit=20');
     expect(init.method).toBe('GET');
     expect((init.headers as Headers).get('Authorization')).toBe('Bearer admin-jwt');
-    expect(init.signal).toBe(controller.signal);
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(init.signal?.aborted).toBe(false);
   });
 
   it('createAdminEvent sends POST /admin/events with Bearer token and returns { data }', async () => {

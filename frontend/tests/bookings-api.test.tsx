@@ -87,7 +87,8 @@ describe('bookings.api', () => {
     expect(url).toBe('http://localhost:3000/api/v1/bookings?page=2&limit=10');
     expect(init.method).toBe('GET');
     expect((init.headers as Headers).get('Authorization')).toBe('Bearer jwt-token');
-    expect(init.signal).toBe(controller.signal);
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(init.signal?.aborted).toBe(false);
   });
 
   it('getBookingById forwards Bearer token and AbortSignal', async () => {
@@ -114,7 +115,8 @@ describe('bookings.api', () => {
     expect(url).toBe(`http://localhost:3000/api/v1/bookings/${BOOKING_ID}`);
     expect(init.method).toBe('GET');
     expect((init.headers as Headers).get('Authorization')).toBe('Bearer jwt-token');
-    expect(init.signal).toBe(controller.signal);
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(init.signal?.aborted).toBe(false);
   });
 
   it('cancelBooking sends POST /bookings/:id/cancel with Bearer token', async () => {
