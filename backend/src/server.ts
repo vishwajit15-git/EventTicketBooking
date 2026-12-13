@@ -9,10 +9,7 @@ import { PrismaEventRepository } from './modules/events/prisma-event.repository.
 import { PrismaUserRepository } from './modules/users/prisma-user.repository.js';
 import { SystemClock } from './shared/clock/clock.js';
 import { checkDatabaseHealth, disconnectDatabase, getPrismaClient } from './shared/db/prisma.js';
-import {
-  ensureDatabaseReadyOrExit,
-  waitForDatabaseReady,
-} from './shared/db/startup-db-check.js';
+import { ensureDatabaseReadyOrExit, waitForDatabaseReady } from './shared/db/startup-db-check.js';
 import { createGracefulShutdown } from './shared/http/graceful-shutdown.js';
 import { createAuthenticateMiddleware } from './shared/middleware/authenticate.js';
 import {
