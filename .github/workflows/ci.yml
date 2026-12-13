@@ -1,0 +1,151 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    name: Static Checks & Build
+    runs-on: ubuntu-latest
+    env:
+      # prisma.config.ts requires DATABASE_URL even though prisma generate does not connect to PostgreSQL.
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/event_booking_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run build
+
+  frontend-tests:
+    name: Frontend Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:frontend
+
+  backend-tests:
+    name: Backend Unit & Integration Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-test-password
+          POSTGRES_DB: event_booking_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: postgresql://postgres:ci-test-password@127.0.0.1:5432/event_booking_test
+      TEST_DATABASE_URL: postgresql://postgres:ci-test-password@127.0.0.1:5432/event_booking_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - name: Ensure event_booking_test database exists
+        env:
+          PGPASSWORD: ci-test-password
+        run: >-
+          psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -tAc
+          "SELECT 1 FROM pg_database WHERE datname = 'event_booking_test'" |
+          grep -q 1 ||
+          psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -c "CREATE DATABASE event_booking_test;"
+      - run: npm run db:migrate:deploy
+      - run: npm run test:backend
+
+  e2e-tests:
+    name: Playwright E2E Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-e2e-password
+          POSTGRES_DB: event_booking_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: postgresql://postgres:ci-e2e-password@127.0.0.1:5432/event_booking_e2e
+      E2E_DATABASE_URL: postgresql://postgres:ci-e2e-password@127.0.0.1:5432/event_booking_e2e
+      E2E_ADMIN_EMAIL: ci-admin@eventbooking.test
+      E2E_ADMIN_PASSWORD: ci-e2e-admin-password-123
+      E2E_JWT_SECRET: ci-only-e2e-jwt-secret-at-least-32-characters
+      JWT_SECRET: ci-only-e2e-jwt-secret-at-least-32-characters
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - name: Ensure event_booking_e2e database exists
+        env:
+          PGPASSWORD: ci-e2e-password
+        run: >-
+          psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -tAc
+          "SELECT 1 FROM pg_database WHERE datname = 'event_booking_e2e'" |
+          grep -q 1 ||
+          psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -c "CREATE DATABASE event_booking_e2e;"
+      - run: npm run db:migrate:deploy
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-e2e-artifacts
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  security-audit:
+    name: Dependency Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Run production dependency audit (informational)
+        continue-on-error: true
+        run: npm audit --omit=dev
