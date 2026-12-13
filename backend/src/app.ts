@@ -13,6 +13,7 @@ import { createRequestLogger } from './shared/middleware/request-logger.js';
 export interface AppDependencies {
   corsOrigins: string[];
   checkDbHealth: () => Promise<boolean>;
+  isShuttingDown?: () => boolean;
   trustProxy?: false | number;
   requestLogger?: RequestHandler;
   authService?: AuthService;
@@ -68,6 +69,31 @@ export function createApp(deps: AppDependencies): Express {
 
   app.get('/api/v1/health', async (_req, res, next) => {
     try {
+      const dbOk = await deps.checkDbHealth();
+      if (!dbOk) {
+        res.status(503).json({ status: 'error', db: 'disconnected' });
+        return;
+      }
+      res.status(200).json({ status: 'ok', db: 'connected' });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/v1/health/live', (_req, res) => {
+    if (deps.isShuttingDown?.()) {
+      res.status(503).json({ status: 'shutting_down' });
+      return;
+    }
+    res.status(200).json({ status: 'ok' });
+  });
+
+  app.get('/api/v1/health/ready', async (_req, res, next) => {
+    try {
+      if (deps.isShuttingDown?.()) {
+        res.status(503).json({ status: 'shutting_down' });
+        return;
+      }
       const dbOk = await deps.checkDbHealth();
       if (!dbOk) {
         res.status(503).json({ status: 'error', db: 'disconnected' });

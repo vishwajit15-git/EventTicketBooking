@@ -50,9 +50,12 @@ async function main(): Promise<void> {
   const registerRateLimiter = createRegisterRateLimiter();
   const authenticate = createAuthenticateMiddleware({ tokenService, userRepository });
 
+  let shuttingDown = false;
+
   const app = createApp({
     corsOrigins,
     checkDbHealth: () => checkDatabaseHealth(prisma),
+    isShuttingDown: () => shuttingDown,
     trustProxy: env.TRUST_PROXY,
     authService,
     loginRateLimiter,
@@ -75,9 +78,11 @@ async function main(): Promise<void> {
   });
 
   process.on('SIGINT', () => {
+    shuttingDown = true;
     void shutdown('SIGINT');
   });
   process.on('SIGTERM', () => {
+    shuttingDown = true;
     void shutdown('SIGTERM');
   });
 }
